@@ -9,6 +9,8 @@ import { DrawerActions } from '@react-navigation/native';
 import { COLORS } from '../constants';
 import { EventsScreen } from '../screens/events/EventsScreen';
 import { EventDetailsScreen } from '../screens/events/EventDetailsScreen';
+import { PastToursScreen } from '../screens/events/PastToursScreen';
+import { TourEventsScreen } from '../screens/events/TourEventsScreen';
 import type { EventsStackParamList } from '../types/navigation';
 
 const Stack = createNativeStackNavigator<EventsStackParamList>();
@@ -37,6 +39,16 @@ export function EventsStackNavigator() {
         name="EventDetails"
         component={EventDetailsScreen}
         options={{ title: 'Event details' }}
+      />
+      <Stack.Screen
+        name="PastTours"
+        component={PastToursScreen}
+        options={{ title: 'Past tours' }}
+      />
+      <Stack.Screen
+        name="TourEvents"
+        component={TourEventsScreen}
+        options={({ route }) => ({ title: route.params.scope === 'past' ? 'Past events' : 'Tour events' })}
       />
     </Stack.Navigator>
   );

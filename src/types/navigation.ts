@@ -41,6 +41,9 @@ export type MainDrawerParamList = {
 export type EventsStackParamList = {
   EventsList: undefined;
   EventDetails: { tourId: string; eventId: string; riderId: string };
+  PastTours: undefined;
+  /** `past`: only historical events of the tour; `all`: every event (for past tours). */
+  TourEvents: { tourId: string; tourName: string; riderId: string; scope: 'past' | 'all' };
 };
 
 /**

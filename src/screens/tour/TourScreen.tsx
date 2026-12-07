@@ -4,7 +4,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -13,18 +12,17 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { COLORS } from '../../constants';
 import { Card } from '../../components/common/Card';
+import { CheckInCornerBadge, CHECK_IN_BADGE_CLEARANCE } from '../../components/tour/CheckInCornerBadge';
 import { DocumentsSection } from '../../components/tour/DocumentsSection';
 import { TourArtifactImage } from '../../components/tour/TourArtifactImage';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { SearchableSelectField, type SelectOption } from '../../components/common/SearchableSelectField';
 import { getTourRides } from '../../services/api/rideApi';
 import { getTours, getProfileTourParticipations } from '../../services/api/tourApi';
-import { getRiderRideCheckIns } from '../../services/api/checkInApi';
 import { useTour } from '../../hooks/useTour';
 import { useTourArtifactImages } from '../../hooks/useTourArtifactImages';
 import { useRider } from '../../hooks/useRider';
@@ -40,10 +38,9 @@ import {
 } from '../../services/tourHistoryStore';
 import { formatDate } from '../../utils/dateFormatter';
 import { logger } from '../../utils/logger';
-import { TourRiderStatus, TourStatus } from '../../types/tour';
+import { TourStatus } from '../../types/tour';
 import type { Ride } from '../../types/ride';
 import type { Tour, TourParticipation } from '../../types/tour';
-import type { CheckIn } from '../../types/checkin';
 import type { TourStackParamList } from '../../types/navigation';
 
 const TAG = 'TourScreen';
@@ -54,6 +51,21 @@ function formatTourDateRange(startDate?: string, endDate?: string): string {
   }
 
   return `${formatDate(startDate)} - ${formatDate(endDate)}`;
+}
+
+function localToday(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+/** True when the ride's date (YYYY-MM-DD) is after today in local time. */
+function isFutureRide(ride: Ride): boolean {
+  return ride.date.slice(0, 10) > localToday();
+}
+
+/** True when the ride's date (YYYY-MM-DD) is today in local time. */
+function isTodayRide(ride: Ride): boolean {
+  return ride.date.slice(0, 10) === localToday();
 }
 
 function extractTourItems(payload: unknown): Tour[] {
@@ -99,9 +111,7 @@ export function TourScreen({ navigation }: Props) {
   const ridesRequestIdRef = useRef(0);
   const selectedTourIdRef = useRef<string | null>(null);
   const previousActiveTourIdRef = useRef<string | null>(null);
-  const checkInCacheRef = useRef<Map<string, CheckIn[]>>(new Map());
   const [participations, setParticipations] = useState<TourParticipation[]>([]);
-  const [loadingCheckInKey, setLoadingCheckInKey] = useState<string | null>(null);
   const [documentsRefreshKey, setDocumentsRefreshKey] = useState(0);
   const tourImages = useTourArtifactImages(selectedTourId ?? undefined, documentsRefreshKey);
 
@@ -296,7 +306,6 @@ export function TourScreen({ navigation }: Props) {
 
   const onRefresh = useCallback(async () => {
     setIsRefreshing(true);
-    checkInCacheRef.current.clear();
     setDocumentsRefreshKey((current) => current + 1);
     await loadActiveTour();
     await loadParticipations();
@@ -316,59 +325,28 @@ export function TourScreen({ navigation }: Props) {
     navigation.navigate('RideDetails', { rideId, tourId });
   }, [navigation]);
 
-  const handleRidePress = useCallback(async (tour: Tour, ride: Ride) => {
-    const participation = getParticipation(tour.tourId);
-    const isRegistered = participation?.status === TourRiderStatus.REGISTERED
-      || participation?.status === TourRiderStatus.ACTIVE;
-
-    if (!isRegistered || typeof ride.rideNo !== 'number') {
-      navigateToRideInfo(tour.tourId, ride.rideId);
+  const openCheckIn = useCallback((tourId: string, rideId: string, rideNo: number) => {
+    const participation = getParticipation(tourId);
+    if (!participation) {
       return;
     }
 
-    const cacheKey = `${tour.tourId}:${ride.rideNo}`;
-    let checkIns = checkInCacheRef.current.get(cacheKey);
-    if (!checkIns) {
-      setLoadingCheckInKey(cacheKey);
-      try {
-        const response = await getRiderRideCheckIns(tour.tourId, participation.riderId, ride.rideNo);
-        checkIns = response.success ? response.data?.checkIns ?? [] : [];
-        checkInCacheRef.current.set(cacheKey, checkIns);
-      } catch (error) {
-        logger.warn(TAG, `Unable to load check-ins for ${cacheKey}`);
-        logger.debug(TAG, 'Ride check-in lookup failure', error);
-        navigateToRideInfo(tour.tourId, ride.rideId);
-        return;
-      } finally {
-        setLoadingCheckInKey(null);
-      }
-    }
-
-    if (checkIns.length === 0) {
-      navigateToRideInfo(tour.tourId, ride.rideId);
-      return;
-    }
-
-    Alert.alert(
-      'Ride options',
-      'Choose what you want to view.',
-      [
-        { text: 'Ride info', onPress: () => navigateToRideInfo(tour.tourId, ride.rideId) },
-        {
-          text: 'Check-In',
-          onPress: () => navigation.navigate('CheckInStatus', {
-            tourId: tour.tourId,
-            riderId: participation.riderId,
-            rideId: ride.rideId,
-            rideNo: ride.rideNo,
-          }),
-        },
-        { text: 'Cancel', style: 'cancel' },
-      ],
-    );
-  }, [getParticipation, navigation, navigateToRideInfo]);
+    navigation.navigate('CheckInStatus', {
+      tourId,
+      riderId: participation.riderId,
+      rideId,
+      rideNo,
+    });
+  }, [getParticipation, navigation]);
 
   const sortedRides = useMemo(() => sortRidesForDisplay(rides), [rides]);
+
+  // Only riders who participate in the tour (have a riderId) see Check-in, and only for past/current rides.
+  const selectedRiderId = selectedTour ? getParticipation(selectedTour.tourId)?.riderId : undefined;
+  const showCheckIn = useCallback(
+    (ride: Ride) => Boolean(selectedRiderId) && !isFutureRide(ride),
+    [selectedRiderId],
+  );
 
   const selectedTourMessage = selectedTour ? `${selectedTour.status} tour` : 'No tour selected';
 
@@ -438,11 +416,18 @@ export function TourScreen({ navigation }: Props) {
                   <TouchableOpacity
                     key={ride.rideId}
                     activeOpacity={0.75}
-                    onPress={() => void handleRidePress(selectedTour, ride)}
+                    onPress={() => navigateToRideInfo(selectedTour.tourId, ride.rideId)}
                     accessibilityRole="button"
                     accessibilityLabel={`Open details for ${ride.name}`}
                   >
                     <Card style={styles.rideCard}>
+                      {showCheckIn(ride) ? (
+                        <CheckInCornerBadge
+                          isLive={isTodayRide(ride)}
+                          onPress={() => openCheckIn(selectedTour.tourId, ride.rideId, ride.rideNo)}
+                          accessibilityLabel={`Check-in details for ${ride.name}`}
+                        />
+                      ) : null}
                       <View style={styles.rideTopRow}>
                         <Text style={styles.rideName}>{ride.name}</Text>
                         <Text style={styles.rideDate}>{formatDate(ride.date)}</Text>
@@ -450,29 +435,9 @@ export function TourScreen({ navigation }: Props) {
                       <Text style={styles.routeText}>
                         {`${ride.startLocation} -> ${ride.finishLocation}`}
                       </Text>
-                      <Text style={styles.metaText}>
+                      <Text style={[styles.metaText, showCheckIn(ride) && styles.metaTextWithBadge]}>
                         {ride.totalDistance} km • {ride.stages.length} stages
                       </Text>
-                      {(() => {
-                        const participation = getParticipation(selectedTour.tourId);
-                        const isRegistered = participation?.status === TourRiderStatus.REGISTERED
-                          || participation?.status === TourRiderStatus.ACTIVE;
-                        if (!isRegistered) return null;
-                        const cacheKey = `${selectedTour.tourId}:${ride.rideNo}`;
-                        return (
-                          <View
-                            style={styles.checkInHint}
-                            accessibilityRole="image"
-                            accessibilityLabel="Check-in status available for this registered ride"
-                            accessibilityHint={loadingCheckInKey === cacheKey ? 'Loading check-in status' : 'Open ride options to view check-in status'}
-                          >
-                            <Ionicons name="information-circle-outline" size={16} color={COLORS.primary} />
-                            <Text style={styles.checkInHintText}>
-                            {loadingCheckInKey === cacheKey ? 'Loading check-in status...' : 'Check-in status'}
-                            </Text>
-                          </View>
-                        );
-                      })()}
                     </Card>
                   </TouchableOpacity>
                 ))
@@ -540,19 +505,12 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
     marginBottom: 4,
   },
+  metaTextWithBadge: {
+    paddingRight: CHECK_IN_BADGE_CLEARANCE,
+  },
   metaText: {
     fontSize: 13,
     color: COLORS.textSecondary,
-  },
-  checkInHint: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  checkInHintText: {
-    marginLeft: 4,
-    fontSize: 13,
-    color: COLORS.primary,
   },
   emptyTitle: {
     fontSize: 20,

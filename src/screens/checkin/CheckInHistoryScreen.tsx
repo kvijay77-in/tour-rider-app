@@ -19,8 +19,11 @@ import { Card } from '../../components/common/Card';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { useTour } from '../../hooks/useTour';
 import { formatDate } from '../../utils/dateFormatter';
+import { logger } from '../../utils/logger';
 import type { Ride } from '../../types/ride';
 import { RideStatus } from '../../types/ride';
+
+const TAG = 'CheckInHistoryScreen';
 
 const STATUS_COLOR_MAP: Record<RideStatus, string> = {
   [RideStatus.PLANNED]: COLORS.gray[400],
@@ -34,25 +37,28 @@ const STATUS_COLOR_MAP: Record<RideStatus, string> = {
 export function CheckInHistoryScreen({ navigation }: {
   navigation: { navigate: (screen: string, params?: Record<string, unknown>) => void };
 }) {
-  const { activeTour, activeRides, isLoading: isLoadingActiveTour, loadActiveTour } = useTour();
+  const { activeTour, enrollment, activeRides, isLoading: isLoadingActiveTour, loadActiveTour } = useTour();
 
   const [rides, setRides] = useState<Ride[]>([]);
   const [refreshing, setRefreshing] = useState(false);
 
   const syncRides = useCallback(() => {
     if (!activeTour) {
+      logger.debug(TAG, 'syncRides: no active tour');
       setRides([]);
       return;
     }
 
+    logger.debug(TAG, `syncRides: tour=${activeTour.tourId}, rides=${activeRides.length}, riderId=${enrollment?.riderId ?? 'none'}, rideNos=${JSON.stringify(activeRides.map((r) => r.rideNo))}`);
     setRides(activeRides);
-  }, [activeRides, activeTour]);
+  }, [activeRides, activeTour, enrollment?.riderId]);
 
   useEffect(() => {
     syncRides();
   }, [syncRides]);
 
   const handleRefresh = async () => {
+    logger.debug(TAG, 'Pull-to-refresh: reloading active tour');
     setRefreshing(true);
     await loadActiveTour();
     setRefreshing(false);
@@ -88,7 +94,21 @@ export function CheckInHistoryScreen({ navigation }: {
         renderItem={({ item }) => (
           <TouchableOpacity
             activeOpacity={0.7}
-            onPress={() => navigation.navigate('CheckInStatus', { rideId: item.rideId })}
+            disabled={!enrollment}
+            onPress={() => {
+              if (!enrollment) {
+                logger.warn(TAG, 'Ride tapped but no enrollment available');
+                return;
+              }
+              const params = {
+                tourId: activeTour.tourId,
+                riderId: enrollment.riderId,
+                rideId: item.rideId,
+                rideNo: item.rideNo,
+              };
+              logger.debug(TAG, `Navigate to CheckInStatus: ${JSON.stringify(params)}`);
+              navigation.navigate('CheckInStatus', params);
+            }}
             accessibilityRole="button"
           >
             <Card style={styles.rideCard}>

@@ -3,8 +3,7 @@
  *
  * Colours:
  *  - Green  = checked in
- *  - Gray   = not checked in
- *  - Orange = current (next expected stage)
+ *  - Gray   = not checked in / not reached yet (including the next expected stage)
  *  - Red    = quit riding (ended the ride midway)
  *  - Blue   = not riding
  */
@@ -42,7 +41,6 @@ function getDotColor(stageStatus: 'checked' | 'current' | 'upcoming', overallSta
     case 'checked':
       return CHECK_IN_STATUS_COLORS.checkedIn;
     case 'current':
-      return COLORS.accent;
     case 'upcoming':
     default:
       return CHECK_IN_STATUS_COLORS.notCheckedIn;
@@ -72,20 +70,33 @@ function StageIndicatorInner({ stages, checkIns, checkInStatus }: StageIndicator
       {stages.map((stage, index) => {
         const status = stageStatuses[index];
         const dotColor = getDotColor(status, checkInStatus);
+        const isFirst = index === 0;
         const isLast = index === stages.length - 1;
+        // A connector is green only when both stages it joins are checked in.
+        const isChecked = (i: number) => stageStatuses[i] === 'checked';
+        const segmentColor = (checked: boolean) =>
+          checked ? CHECK_IN_STATUS_COLORS.checkedIn : COLORS.gray[200];
 
         return (
           <View key={stage.stageId} style={styles.stageItem}>
+            {/* Each cell draws half of the connector on either side of its centred dot,
+                so the segments meet at cell boundaries and the line is continuous. */}
             <View style={styles.dotRow}>
+              <View
+                style={[
+                  styles.line,
+                  isFirst
+                    ? styles.lineHidden
+                    : { backgroundColor: segmentColor(isChecked(index - 1) && isChecked(index)) },
+                ]}
+              />
               <View style={[styles.dot, { backgroundColor: dotColor }]} />
-              {!isLast && (
-                <View
-                  style={[
-                    styles.line,
-                    { backgroundColor: status === 'checked' ? CHECK_IN_STATUS_COLORS.checkedIn : COLORS.gray[200] },
-                  ]}
-                />
-              )}
+              <View
+                style={[
+                  styles.line,
+                  isLast ? styles.lineHidden : { backgroundColor: segmentColor(isChecked(index) && isChecked(index + 1)) },
+                ]}
+              />
             </View>
             <Text style={styles.stageLabel} numberOfLines={1}>
               {stage.name}
@@ -117,7 +128,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     width: '100%',
-    justifyContent: 'center',
   },
   dot: {
     width: 16,
@@ -127,6 +137,9 @@ const styles = StyleSheet.create({
   line: {
     flex: 1,
     height: 3,
+  },
+  lineHidden: {
+    backgroundColor: 'transparent',
   },
   stageLabel: {
     marginTop: 4,

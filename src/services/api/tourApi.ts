@@ -84,11 +84,20 @@ export async function getProfileTourParticipations(
   }
 
   const payload = response.data;
-  const items = Array.isArray(payload)
-    ? payload
-    : payload && typeof payload === 'object' && Array.isArray((payload as { items?: unknown }).items)
-      ? (payload as { items: unknown[] }).items
-      : [];
+  logger.debug(
+    TAG,
+    `Profile tours raw payload: ${Array.isArray(payload) ? `array(${payload.length})` : JSON.stringify(payload && typeof payload === 'object' ? Object.keys(payload) : typeof payload)}`,
+  );
+  let items: unknown[] = [];
+  if (Array.isArray(payload)) {
+    items = payload;
+  } else if (payload && typeof payload === 'object') {
+    // Accept `items`, `tours`, `participations`, ... : the first array-valued key wins.
+    const record = payload as Record<string, unknown>;
+    const key = ['items', 'tours', 'participations', 'riders'].find((k) => Array.isArray(record[k]))
+      ?? Object.keys(record).find((k) => Array.isArray(record[k]));
+    if (key) items = record[key] as unknown[];
+  }
 
   return {
     ...response,
