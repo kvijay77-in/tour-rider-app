@@ -318,8 +318,12 @@ export function TourScreen({ navigation }: Props) {
       return { ...enrollment, tourId };
     }
 
-    return participations.find((participation) => participation.tourId === tourId) ?? null;
-  }, [activeTour?.tourId, enrollment, participations]);
+    return participations.find(
+      (participation) =>
+        participation.tourId === tourId
+        && (!participation.profileId || participation.profileId === profile?.profileId),
+    ) ?? null;
+  }, [activeTour?.tourId, enrollment, participations, profile?.profileId]);
 
   const navigateToRideInfo = useCallback((tourId: string, rideId: string) => {
     navigation.navigate('RideDetails', { rideId, tourId });
@@ -413,33 +417,35 @@ export function TourScreen({ navigation }: Props) {
 
             {!isLoadingRides
               ? sortedRides.map((ride) => (
-                  <TouchableOpacity
-                    key={ride.rideId}
-                    activeOpacity={0.75}
-                    onPress={() => navigateToRideInfo(selectedTour.tourId, ride.rideId)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Open details for ${ride.name}`}
-                  >
-                    <Card style={styles.rideCard}>
-                      {showCheckIn(ride) ? (
-                        <CheckInCornerBadge
-                          isLive={isTodayRide(ride)}
-                          onPress={() => openCheckIn(selectedTour.tourId, ride.rideId, ride.rideNo)}
-                          accessibilityLabel={`Check-in details for ${ride.name}`}
-                        />
-                      ) : null}
-                      <View style={styles.rideTopRow}>
-                        <Text style={styles.rideName}>{ride.name}</Text>
-                        <Text style={styles.rideDate}>{formatDate(ride.date)}</Text>
-                      </View>
-                      <Text style={styles.routeText}>
-                        {`${ride.startLocation} -> ${ride.finishLocation}`}
-                      </Text>
-                      <Text style={[styles.metaText, showCheckIn(ride) && styles.metaTextWithBadge]}>
-                        {ride.totalDistance} km • {ride.stages.length} stages
-                      </Text>
-                    </Card>
-                  </TouchableOpacity>
+                  <View key={ride.rideId} style={styles.rideItem}>
+                    <TouchableOpacity
+                      activeOpacity={0.75}
+                      onPress={() => navigateToRideInfo(selectedTour.tourId, ride.rideId)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Open details for ${ride.name}`}
+                    >
+                      <Card style={styles.rideCard}>
+                        <View style={styles.rideTopRow}>
+                          <Text style={styles.rideName}>{ride.name}</Text>
+                          <Text style={styles.rideDate}>{formatDate(ride.date)}</Text>
+                        </View>
+                        <Text style={styles.routeText}>
+                          {`${ride.startLocation} -> ${ride.finishLocation}`}
+                        </Text>
+                        <Text style={[styles.metaText, showCheckIn(ride) && styles.metaTextWithBadge]}>
+                          {ride.totalDistance} km • {ride.stages.length} stages
+                        </Text>
+                      </Card>
+                    </TouchableOpacity>
+                    {/* Sibling of the card's touchable (not a child) so taps on the badge never reach the card. */}
+                    {showCheckIn(ride) ? (
+                      <CheckInCornerBadge
+                        isLive={isTodayRide(ride)}
+                        onPress={() => openCheckIn(selectedTour.tourId, ride.rideId, ride.rideNo)}
+                        accessibilityLabel={`Check-in details for ${ride.name}`}
+                      />
+                    ) : null}
+                  </View>
                 ))
               : null}
           </>
@@ -480,8 +486,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: COLORS.textSecondary,
   },
-  rideCard: {
+  rideItem: {
+    position: 'relative',
     marginBottom: 2,
+  },
+  rideCard: {
+    marginBottom: 0,
   },
   rideTopRow: {
     flexDirection: 'row',

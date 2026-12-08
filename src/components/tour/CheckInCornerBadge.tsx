@@ -53,6 +53,7 @@ function CheckInCornerBadgeInner({ onPress, isLive = false, accessibilityLabel }
       style={styles.badge}
       activeOpacity={0.8}
       onPress={onPress}
+      hitSlop={{ top: 8, left: 8, bottom: 0, right: 0 }}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
     >
@@ -80,9 +81,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingVertical: 6,
-    paddingLeft: 10,
-    paddingRight: 8,
+    paddingVertical: 10,
+    paddingLeft: 12,
+    paddingRight: 10,
+    zIndex: 2,
     backgroundColor: COLORS.primary,
     borderTopLeftRadius: 14,
     borderBottomRightRadius: 12,
