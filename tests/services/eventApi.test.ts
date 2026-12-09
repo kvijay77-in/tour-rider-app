@@ -34,7 +34,7 @@ it('normalizes event and occurrence list payloads', async () => {
     .mockResolvedValueOnce({ success: true, data: { items: [{ occurrenceId: 'E1#D#1' }] }, timestamp: '' });
 
   expect((await getEvents('TOUR/1')).data?.items).toEqual([{ eventId: 'E1' }]);
-  expect(mockedGet).toHaveBeenNthCalledWith(1, '/v1/tours/TOUR%2F1/events');
+  expect(mockedGet).toHaveBeenNthCalledWith(1, '/v1/tours/TOUR%2F1/events', { maxRetries: 1 });
   expect((await getEventOccurrences('TOUR/1', 'E#1')).data?.items).toEqual([{ occurrenceId: 'E1#D#1' }]);
   expect(mockedGet).toHaveBeenNthCalledWith(2, '/v1/tours/TOUR%2F1/events/E%231/occurrences');
 });
