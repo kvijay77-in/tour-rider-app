@@ -8,15 +8,13 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
-  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { COLORS } from '../../constants';
 import { Card } from '../../components/common/Card';
-import { CheckInCornerBadge, CHECK_IN_BADGE_CLEARANCE } from '../../components/tour/CheckInCornerBadge';
+import { RideCard, isFutureRide } from '../../components/tour/RideCard';
 import { DocumentsSection } from '../../components/tour/DocumentsSection';
 import { TourArtifactImage } from '../../components/tour/TourArtifactImage';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
@@ -51,21 +49,6 @@ function formatTourDateRange(startDate?: string, endDate?: string): string {
   }
 
   return `${formatDate(startDate)} - ${formatDate(endDate)}`;
-}
-
-function localToday(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-}
-
-/** True when the ride's date (YYYY-MM-DD) is after today in local time. */
-function isFutureRide(ride: Ride): boolean {
-  return ride.date.slice(0, 10) > localToday();
-}
-
-/** True when the ride's date (YYYY-MM-DD) is today in local time. */
-function isTodayRide(ride: Ride): boolean {
-  return ride.date.slice(0, 10) === localToday();
 }
 
 function extractTourItems(payload: unknown): Tour[] {
@@ -423,35 +406,13 @@ export function TourScreen({ navigation }: Props) {
 
             {!isLoadingRides
               ? sortedRides.map((ride) => (
-                  <View key={ride.rideId} style={styles.rideItem}>
-                    <TouchableOpacity
-                      activeOpacity={0.75}
-                      onPress={() => navigateToRideInfo(selectedTour.tourId, ride.rideId)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Open details for ${ride.name}`}
-                    >
-                      <Card style={styles.rideCard}>
-                        <View style={styles.rideTopRow}>
-                          <Text style={styles.rideName}>{ride.name}</Text>
-                          <Text style={styles.rideDate}>{formatDate(ride.date)}</Text>
-                        </View>
-                        <Text style={styles.routeText}>
-                          {`${ride.startLocation} -> ${ride.finishLocation}`}
-                        </Text>
-                        <Text style={[styles.metaText, showCheckIn(ride) && styles.metaTextWithBadge]}>
-                          {ride.totalDistance} km • {ride.stages.length} stages
-                        </Text>
-                      </Card>
-                    </TouchableOpacity>
-                    {/* Sibling of the card's touchable (not a child) so taps on the badge never reach the card. */}
-                    {showCheckIn(ride) ? (
-                      <CheckInCornerBadge
-                        isLive={isTodayRide(ride)}
-                        onPress={() => openCheckIn(selectedTour.tourId, ride.rideId, ride.rideNo)}
-                        accessibilityLabel={`Check-in details for ${ride.name}`}
-                      />
-                    ) : null}
-                  </View>
+                  <RideCard
+                    key={ride.rideId}
+                    ride={ride}
+                    onPress={() => navigateToRideInfo(selectedTour.tourId, ride.rideId)}
+                    showCheckIn={showCheckIn(ride)}
+                    onCheckInPress={() => openCheckIn(selectedTour.tourId, ride.rideId, ride.rideNo)}
+                  />
                 ))
               : null}
           </>
@@ -490,42 +451,6 @@ const styles = StyleSheet.create({
   },
   tourMeta: {
     fontSize: 14,
-    color: COLORS.textSecondary,
-  },
-  rideItem: {
-    position: 'relative',
-    marginBottom: 2,
-  },
-  rideCard: {
-    marginBottom: 0,
-  },
-  rideTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-    gap: 8,
-  },
-  rideName: {
-    flex: 1,
-    fontSize: 17,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-  },
-  rideDate: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-  },
-  routeText: {
-    fontSize: 15,
-    color: COLORS.textPrimary,
-    marginBottom: 4,
-  },
-  metaTextWithBadge: {
-    paddingRight: CHECK_IN_BADGE_CLEARANCE,
-  },
-  metaText: {
-    fontSize: 13,
     color: COLORS.textSecondary,
   },
   emptyTitle: {

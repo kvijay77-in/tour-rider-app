@@ -1,10 +1,11 @@
 /**
- * Home screen with profile summary, quick navigation cards, and latest notifications.
+ * Home screen with profile summary, today's ride and events, quick navigation cards, and latest notifications.
  */
 
-import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { COLORS } from '../../constants';
@@ -13,11 +14,19 @@ import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { ProfileSummaryCard } from '../../components/home/ProfileSummaryCard';
 import { HomeSectionCard } from '../../components/home/HomeSectionCard';
 import { SelfCheckInPanel } from '../../components/checkin/SelfCheckInPanel';
+import { EventRow } from '../../components/events/EventRow';
+import { RideCard, isFutureRide, isTodayRide } from '../../components/tour/RideCard';
+import { useAuth } from '../../hooks/useAuth';
 import { useRider } from '../../hooks/useRider';
 import { useNotifications } from '../../hooks/useNotifications';
 import { useTour } from '../../hooks/useTour';
 import { useTourArtifactImages } from '../../hooks/useTourArtifactImages';
+import { loadRiderTours, loadTourEvents } from '../events/riderTours';
 import { getRelativeTime } from '../../utils/dateFormatter';
+import { logger } from '../../utils/logger';
+import type { EventDefinition } from '../../types/event';
+
+const TAG = 'HomeScreen';
 
 interface HomeNavigation {
   navigate: (screen: string, params?: Record<string, unknown>) => void;
@@ -38,10 +47,62 @@ interface Props {
 export function HomeScreen({ navigation, route }: Props) {
   const { profile, isLoading } = useRider();
   const { latestItems } = useNotifications();
-  const { activeTour } = useTour();
+  const { user } = useAuth();
+  const { activeTour, activeRides, enrollment, loadActiveTour } = useTour();
   const tourImages = useTourArtifactImages(activeTour?.tourId);
 
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [todaysEvents, setTodaysEvents] = useState<EventDefinition[]>([]);
+  // Resolved like the Events screen: participation records first, enrollment as fallback.
+  const [riderId, setRiderId] = useState<string | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const eventsRequestIdRef = useRef(0);
+
+  const profileId = user?.profileId;
+  const todaysRide = useMemo(() => activeRides.find(isTodayRide) ?? null, [activeRides]);
+
+  const loadTodaysEvents = useCallback(async () => {
+    const requestId = ++eventsRequestIdRef.current;
+    if (!profileId || !activeTour) {
+      setRiderId(null);
+      setTodaysEvents([]);
+      return;
+    }
+
+    try {
+      const riderTours = await loadRiderTours(profileId, activeTour, enrollment);
+      if (requestId !== eventsRequestIdRef.current) return;
+      const active = riderTours.find((item) => item.tour.tourId === activeTour.tourId);
+      setRiderId(active?.riderId ?? null);
+      if (!active) {
+        setTodaysEvents([]);
+        return;
+      }
+
+      const split = await loadTourEvents(active.tour.tourId);
+      if (requestId !== eventsRequestIdRef.current) return;
+      // Same rule as the Events screen: if active occurrences cannot be determined, do not hide the tour's events.
+      setTodaysEvents(split.active ?? split.all);
+    } catch (loadError) {
+      if (requestId !== eventsRequestIdRef.current) return;
+      logger.debug(TAG, `Unable to load events for tour ${activeTour.tourId}`, loadError);
+      setTodaysEvents([]);
+    }
+  }, [activeTour, enrollment, profileId]);
+
+  useFocusEffect(useCallback(() => {
+    void loadTodaysEvents();
+  }, [loadTodaysEvents]));
+
+  const onRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      await loadActiveTour();
+      await loadTodaysEvents();
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [loadActiveTour, loadTodaysEvents]);
 
   useEffect(() => {
     const incomingMessage = route?.params?.successMessage;
@@ -65,7 +126,11 @@ export function HomeScreen({ navigation, route }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.container}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={() => void onRefresh()} />}
+      >
         {successMessage ? (
           <View style={styles.banner}>
             <Text style={styles.bannerText}>{successMessage}</Text>
@@ -78,6 +143,46 @@ export function HomeScreen({ navigation, route }: Props) {
             onPress={() => navigation.navigate('ViewProfile')}
           />
         </View>
+
+        {todaysRide && activeTour ? (
+          <View style={styles.todaySection}>
+            <Text style={styles.todayTitle}>Today's Ride</Text>
+            <RideCard
+              ride={todaysRide}
+              onPress={() => navigation.navigate('Tour', {
+                screen: 'RideDetails',
+                params: { rideId: todaysRide.rideId, tourId: activeTour.tourId },
+              })}
+              // Same rule as the Tour screen: only tour participants check in, and only for past/current rides.
+              showCheckIn={Boolean(riderId) && !isFutureRide(todaysRide)}
+              onCheckInPress={() => navigation.navigate('Tour', {
+                screen: 'CheckInStatus',
+                params: {
+                  tourId: activeTour.tourId,
+                  riderId,
+                  rideId: todaysRide.rideId,
+                  rideNo: todaysRide.rideNo,
+                },
+              })}
+            />
+          </View>
+        ) : null}
+
+        {todaysEvents.length > 0 && activeTour && riderId ? (
+          <View style={styles.todaySection}>
+            <Text style={styles.todayTitle}>Today's Events</Text>
+            {todaysEvents.map((event) => (
+              <EventRow
+                key={event.eventId}
+                event={event}
+                onPress={() => navigation.navigate('Events', {
+                  screen: 'EventDetails',
+                  params: { tourId: activeTour.tourId, eventId: event.eventId, riderId },
+                })}
+              />
+            ))}
+          </View>
+        ) : null}
 
         <View style={styles.rowTwo}>
           <HomeSectionCard
@@ -164,6 +269,14 @@ const styles = StyleSheet.create({
   rowOne: {
     flexShrink: 0,
     minHeight: 150,
+  },
+  todaySection: {
+    gap: 8,
+  },
+  todayTitle: {
+    fontSize: 18,
+    color: COLORS.textPrimary,
+    fontWeight: '700',
   },
   rowTwo: {
     flexShrink: 0,
