@@ -1,9 +1,10 @@
 /**
- * Custom drawer content with explicit sign-out action.
+ * Custom drawer content with the current tour context and an explicit
+ * sign-out action.
  */
 
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import {
   DrawerContentScrollView,
   DrawerItem,
@@ -14,10 +15,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '../hooks/useAuth';
+import { useTour } from '../hooks/useTour';
 import { COLORS } from '../constants';
 
 export function DrawerContent(props: DrawerContentComponentProps) {
   const { logout } = useAuth();
+  const { activeTour } = useTour();
   const insets = useSafeAreaInsets();
 
   return (
@@ -29,6 +32,12 @@ export function DrawerContent(props: DrawerContentComponentProps) {
           { paddingTop: insets.top, paddingBottom: 8 },
         ]}
       >
+        {activeTour ? (
+          <View style={styles.tourHeader} accessibilityLabel={`Current tour: ${activeTour.name}`}>
+            <Text style={styles.tourHeaderLabel}>Current tour</Text>
+            <Text style={styles.tourHeaderName} numberOfLines={2}>{activeTour.name}</Text>
+          </View>
+        ) : null}
         <DrawerItemList {...props} />
       </DrawerContentScrollView>
 
@@ -56,6 +65,25 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
+  },
+  tourHeader: {
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    marginBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  tourHeaderLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    color: COLORS.textSecondary,
+  },
+  tourHeaderName: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: COLORS.textPrimary,
+    marginTop: 2,
   },
   footer: {
     borderTopWidth: 1,

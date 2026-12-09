@@ -47,6 +47,10 @@ jest.mock('../../src/services/push/pushService', () => ({
 jest.mock('../../src/services/activeTourStore', () => ({
   clearActiveTourCache: jest.fn(async () => {}),
 }));
+jest.mock('../../src/services/tourContextPreferenceStore', () => ({
+  clearSessionTourId: jest.fn(async () => {}),
+  clearDefaultTourId: jest.fn(async () => {}),
+}));
 jest.mock('../../src/services/profileConfigStore', () => ({
   clearProfileDefinitionsCache: jest.fn(async () => {}),
 }));
@@ -64,6 +68,9 @@ const auth = jest.requireMock('aws-amplify/auth') as Record<string, jest.Mock>;
 const reviewAccess = jest.requireMock('../../src/config/reviewAccess') as Record<string, jest.Mock>;
 const { deleteCurrentAccount } = jest.requireMock('../../src/services/accountDeletionService') as {
   deleteCurrentAccount: jest.Mock;
+};
+const { clearSessionTourId } = jest.requireMock('../../src/services/tourContextPreferenceStore') as {
+  clearSessionTourId: jest.Mock;
 };
 
 type AuthValue = ReturnType<typeof useAuth>;
@@ -119,6 +126,8 @@ describe('AuthContext', () => {
       'reviewActive:true',
     ]);
     expect(ctx.current().user?.userId).toBe('U1');
+    // Every sign-in re-resolves the tour context.
+    expect(clearSessionTourId).toHaveBeenCalledTimes(1);
   });
 
   it('signs out and retries once on UserAlreadyAuthenticatedException', async () => {
@@ -178,6 +187,7 @@ describe('AuthContext', () => {
 
     expect(mockCalls).toEqual(['unregisterPush', 'signOut', 'reviewActive:false', 'routePrimary']);
     expect(ctx.current().user).toBeNull();
+    expect(clearSessionTourId).toHaveBeenCalledTimes(1);
   });
 
   it('deleteAccount clears the session and shows the deleted notice', async () => {

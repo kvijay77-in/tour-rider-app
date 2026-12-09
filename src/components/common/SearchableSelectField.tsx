@@ -19,6 +19,8 @@ export interface SelectOption {
   label: string;
   leading?: string;
   detail?: string;
+  /** Optional group heading; a heading is shown above each run of options sharing the same section. */
+  section?: string;
 }
 
 interface Props {
@@ -100,21 +102,26 @@ export function SearchableSelectField({
             data={filteredOptions}
             keyExtractor={(option) => option.value}
             keyboardShouldPersistTaps="handled"
-            renderItem={({ item }) => (
-              <TouchableOpacity
-                style={styles.option}
-                onPress={() => {
-                  onSelect(item);
-                  close();
-                }}
-              >
-                {item.leading ? <Text style={styles.leading}>{item.leading}</Text> : null}
-                <Text style={styles.optionLabel}>{item.label}</Text>
-                {item.detail ? <Text style={styles.optionDetail}>{item.detail}</Text> : null}
-                {item.value === value ? (
-                  <MaterialIcons name="check" size={21} color={COLORS.primary} />
+            renderItem={({ item, index }) => (
+              <>
+                {item.section && item.section !== filteredOptions[index - 1]?.section ? (
+                  <Text style={styles.sectionHeader} accessibilityRole="header">{item.section}</Text>
                 ) : null}
-              </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.option}
+                  onPress={() => {
+                    onSelect(item);
+                    close();
+                  }}
+                >
+                  {item.leading ? <Text style={styles.leading}>{item.leading}</Text> : null}
+                  <Text style={styles.optionLabel}>{item.label}</Text>
+                  {item.detail ? <Text style={styles.optionDetail}>{item.detail}</Text> : null}
+                  {item.value === value ? (
+                    <MaterialIcons name="check" size={21} color={COLORS.primary} />
+                  ) : null}
+                </TouchableOpacity>
+              </>
             )}
             ListEmptyComponent={<Text style={styles.emptyText}>No matching options</Text>}
           />
@@ -202,6 +209,16 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: COLORS.borderLight,
     backgroundColor: COLORS.surface,
+  },
+  sectionHeader: {
+    paddingHorizontal: 18,
+    paddingTop: 16,
+    paddingBottom: 6,
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
   },
   leading: {
     width: 34,

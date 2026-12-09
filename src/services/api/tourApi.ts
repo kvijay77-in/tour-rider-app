@@ -3,7 +3,7 @@
  * Handles tour listing and details via tour-data-api.
  */
 
-import { apiClient } from './apiClient';
+import { ApiError, apiClient } from './apiClient';
 import { logger } from '../../utils/logger';
 import type { ApiResponse, PaginatedResponse } from '../../types/api';
 import type { Tour, TourParticipation, TourRider } from '../../types/tour';
@@ -20,12 +20,39 @@ export async function getTours(
   return apiClient.get<PaginatedResponse<Tour>>('/v1/tours', { params });
 }
 
+/** `GET /v1/tours/active` payload: same structure as `GET /v1/tours`. */
+interface ActiveToursPayload {
+  tours?: Tour[];
+  count?: number;
+}
+
 /**
- * Get the active tour for the current organizer context.
+ * Get every ACTIVE tour for the current organizer context.
+ * Resolves to an empty list when none is active (`404 NO_ACTIVE_TOUR`).
+ * Throws on any other failure.
  */
-export async function getActiveTour(): Promise<ApiResponse<Tour>> {
-  logger.debug(TAG, 'Fetching active tour');
-  return apiClient.get<Tour>('/v1/tours/active');
+export async function getActiveTours(): Promise<Tour[]> {
+  logger.debug(TAG, 'Fetching active tours');
+  try {
+    const response = await apiClient.get<ActiveToursPayload>('/v1/tours/active', {
+      isExpectedError: (error) => error.statusCode === 404,
+    });
+
+    if (!response.success) {
+      throw new ApiError(
+        response.error?.message ?? 'Active tours could not be loaded.',
+        0,
+        response.error?.code,
+      );
+    }
+
+    return Array.isArray(response.data?.tours) ? response.data.tours : [];
+  } catch (error) {
+    if (error instanceof ApiError && error.statusCode === 404) {
+      return [];
+    }
+    throw error;
+  }
 }
 
 /**

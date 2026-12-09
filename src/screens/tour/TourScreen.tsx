@@ -139,12 +139,16 @@ export function TourScreen({ navigation }: Props) {
     void loadParticipations();
   }, [loadParticipations]);
 
-  const availableTours = useMemo(() => {
-    return sortToursForDisplay([
-      ...(activeTour ? [activeTour] : []),
-      ...historicalTours.filter((tour) => tour.tourId !== activeTour?.tourId),
-    ]);
-  }, [activeTour, historicalTours]);
+  // Current (active) tour first, followed by past tours.
+  const pastTours = useMemo(
+    () => sortToursForDisplay(historicalTours.filter((tour) => tour.tourId !== activeTour?.tourId)),
+    [activeTour?.tourId, historicalTours],
+  );
+
+  const availableTours = useMemo(
+    () => [...(activeTour ? [activeTour] : []), ...pastTours],
+    [activeTour, pastTours],
+  );
 
   const selectedTour = useMemo(
     () => availableTours.find((tour) => tour.tourId === selectedTourId) ?? null,
@@ -158,8 +162,9 @@ export function TourScreen({ navigation }: Props) {
       label: tour.name,
       // No details required as name itself is good enough.
       detail: '',
+      section: tour.tourId === activeTour?.tourId ? 'Current Tour' : 'Past Tours',
     }));
-  }, [availableTours]);
+  }, [activeTour?.tourId, availableTours]);
 
   const loadSelectedTourRides = useCallback(async (tour: Tour | null) => {
     const requestId = ++ridesRequestIdRef.current;
@@ -352,6 +357,7 @@ export function TourScreen({ navigation }: Props) {
     [selectedRiderId],
   );
 
+  const isSelectedTourCurrent = Boolean(selectedTour && selectedTour.tourId === activeTour?.tourId);
   const selectedTourMessage = selectedTour ? `${selectedTour.status} tour` : 'No tour selected';
 
   if (isLoadingTours) {
@@ -374,7 +380,7 @@ export function TourScreen({ navigation }: Props) {
         ) : (
           <>
             <Card style={styles.headerCard}>
-              <Text style={styles.sectionTitle}>Tour</Text>
+              <Text style={styles.sectionTitle}>{isSelectedTourCurrent ? 'Current Tour' : 'Past Tour'}</Text>
 
               <SearchableSelectField
                 label="Tour"

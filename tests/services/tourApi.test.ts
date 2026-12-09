@@ -3,22 +3,31 @@
  */
 
 import {
+  getActiveTours,
   getProfileTourParticipations,
   getTours,
   getTourDetails,
   getTourRider,
   getTourRiderByProfile,
 } from '../../src/services/api/tourApi';
-import { apiClient } from '../../src/services/api/apiClient';
+import { ApiError, apiClient } from '../../src/services/api/apiClient';
 
-jest.mock('../../src/services/api/apiClient', () => ({
-  apiClient: {
-    get: jest.fn(),
-    post: jest.fn(),
-    put: jest.fn(),
-    delete: jest.fn(),
-  },
-}));
+jest.mock('../../src/services/api/apiClient', () => {
+  class MockApiError extends Error {
+    constructor(message: string, public statusCode: number, public code?: string) {
+      super(message);
+    }
+  }
+  return {
+    ApiError: MockApiError,
+    apiClient: {
+      get: jest.fn(),
+      post: jest.fn(),
+      put: jest.fn(),
+      delete: jest.fn(),
+    },
+  };
+});
 
 jest.mock('../../src/utils/logger', () => ({
   logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
@@ -51,6 +60,45 @@ describe('getTours', () => {
     mockedGet.mockResolvedValueOnce({ success: true, data: { items: [] }, timestamp: '' });
     await getTours({ status: 'ACTIVE' });
     expect(mockedGet).toHaveBeenCalledWith('/v1/tours', { params: { status: 'ACTIVE' } });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// getActiveTours
+// ---------------------------------------------------------------------------
+
+describe('getActiveTours', () => {
+  it('returns every active tour from GET /v1/tours/active', async () => {
+    mockedGet.mockResolvedValueOnce({
+      success: true,
+      data: { tours: [{ tourId: 'T1' }, { tourId: 'T2' }], count: 2 },
+      timestamp: '',
+    });
+
+    const tours = await getActiveTours();
+    expect(mockedGet).toHaveBeenCalledWith('/v1/tours/active', expect.objectContaining({
+      isExpectedError: expect.any(Function),
+    }));
+    expect(tours.map((tour) => tour.tourId)).toEqual(['T1', 'T2']);
+  });
+
+  it('returns an empty list for 404 NO_ACTIVE_TOUR', async () => {
+    mockedGet.mockRejectedValueOnce(new ApiError('No active tour', 404, 'NO_ACTIVE_TOUR'));
+    await expect(getActiveTours()).resolves.toEqual([]);
+  });
+
+  it('rethrows other errors', async () => {
+    mockedGet.mockRejectedValueOnce(new ApiError('Server error', 500));
+    await expect(getActiveTours()).rejects.toThrow('Server error');
+  });
+
+  it('throws when the response is not successful', async () => {
+    mockedGet.mockResolvedValueOnce({
+      success: false,
+      error: { code: 'BAD', message: 'Bad response' },
+      timestamp: '',
+    });
+    await expect(getActiveTours()).rejects.toThrow('Bad response');
   });
 });
 

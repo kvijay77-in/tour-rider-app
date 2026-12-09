@@ -82,6 +82,7 @@ describe('deleteCurrentAccount', () => {
       'secureDelete:auth.rememberedCredentials',
       'reviewActive:false',
       'clearActiveTour',
+      'secureDelete:tourContext.session',
       'clearProfileDefinitions',
       'clearTourHistory',
     ]);

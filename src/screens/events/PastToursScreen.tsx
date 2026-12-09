@@ -11,10 +11,11 @@ import { useTour } from '../../hooks/useTour';
 import { logger } from '../../utils/logger';
 import { loadRiderTours, type RiderTour } from './riderTours';
 import type { EventsStackParamList } from '../../types/navigation';
+import { TourStatus } from '../../types/tour';
 
 const TAG = 'PastToursScreen';
 
-/** Tours the rider took part in other than the active one. */
+/** Tours the rider took part in that are no longer active. */
 export function PastToursScreen() {
   const { user } = useAuth();
   const { activeTour, enrollment } = useTour();
@@ -34,7 +35,10 @@ export function PastToursScreen() {
     setError(null);
     try {
       const all = await loadRiderTours(user.profileId, activeTour, enrollment);
-      setTours(all.filter((item) => item.tour.tourId !== activeTour?.tourId));
+      // Every active tour (not only the tour context) is current, never past.
+      setTours(all.filter((item) => (
+        item.tour.tourId !== activeTour?.tourId && item.tour.status !== TourStatus.ACTIVE
+      )));
     } catch (loadError) {
       logger.warn(TAG, 'Unable to load past tours', loadError);
       setError('Tours could not be loaded. Pull down to try again.');

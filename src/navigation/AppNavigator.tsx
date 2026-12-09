@@ -2,9 +2,12 @@
  * Authenticated app subtree.
  *
  * Mounts authenticated-only providers and renders the main tab navigator.
+ * Gates the main app behind profile creation, then the tour context choice
+ * when several tours are active.
  */
 
 import React, { useEffect } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { RiderProvider } from '../context/RiderContext';
@@ -12,9 +15,13 @@ import { TourProvider } from '../context/TourContext';
 import { NotificationProvider } from '../context/NotificationContext';
 import { useAuth } from '../hooks/useAuth';
 import { useRider } from '../hooks/useRider';
+import { useTour } from '../hooks/useTour';
+import { LoadingSpinner } from '../components/common/LoadingSpinner';
+import { COLORS } from '../constants';
 import { MainDrawerNavigator } from './MainDrawerNavigator';
 import { ProfileCreationScreen } from '../screens/profile/ProfileCreationScreen';
 import { ChangePasswordScreen } from '../screens/auth/ChangePasswordScreen';
+import { TourSelectionScreen } from '../screens/tour/TourSelectionScreen';
 import type { AppStackParamList } from '../types/navigation';
 
 const Stack = createNativeStackNavigator<AppStackParamList>();
@@ -27,6 +34,7 @@ function AuthenticatedStack() {
     isLoading: isLoadingProfile,
     isLoadingDefinitions,
   } = useRider();
+  const { needsTourSelection, hasResolvedTourContext } = useTour();
 
   const shouldForceProfileCreation = Boolean(user)
     && !isLoadingProfile
@@ -39,23 +47,57 @@ function AuthenticatedStack() {
     }
   }, [postLoginRedirect, clearPostLoginRedirect]);
 
+  // Profile creation comes first; the tour context only loads once a profile exists.
+  const shouldForceTourSelection = !shouldForceProfileCreation && needsTourSelection;
+
   const initialRouteName: keyof AppStackParamList = shouldForceProfileCreation
     ? 'ProfileCreation'
-    : (postLoginRedirect ?? 'MainTabs');
+    : shouldForceTourSelection
+      ? 'TourSelection'
+      : (postLoginRedirect ?? 'MainTabs');
+
+  // Cover the app until the first tour context resolution, so the rider never
+  // works in one tour (or none) only to be sent to the tour picker. An overlay
+  // rather than a replacement keeps the navigator (and its params) mounted.
+  // (While the profile itself loads, Home shows its own spinner.)
+  const isResolvingTourContext = Boolean(user?.profileId)
+    && !shouldForceProfileCreation
+    && hasProfile
+    && !hasResolvedTourContext;
 
   return (
-    <Stack.Navigator
-      initialRouteName={initialRouteName}
-      screenOptions={{ headerShown: false }}
-    >
-      {!shouldForceProfileCreation ? (
-        <Stack.Screen name="MainTabs" component={MainDrawerNavigator} />
+    <View style={styles.container}>
+      <Stack.Navigator
+        initialRouteName={initialRouteName}
+        screenOptions={{ headerShown: false }}
+      >
+        {!shouldForceProfileCreation && !shouldForceTourSelection ? (
+          <Stack.Screen name="MainTabs" component={MainDrawerNavigator} />
+        ) : null}
+        {shouldForceTourSelection ? (
+          <Stack.Screen name="TourSelection" component={TourSelectionScreen} />
+        ) : null}
+        <Stack.Screen name="ProfileCreation" component={ProfileCreationScreen} />
+        <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
+      </Stack.Navigator>
+      {isResolvingTourContext ? (
+        <View style={styles.overlay}>
+          <LoadingSpinner message="Loading tour..." />
+        </View>
       ) : null}
-      <Stack.Screen name="ProfileCreation" component={ProfileCreationScreen} />
-      <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
-    </Stack.Navigator>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  overlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: COLORS.background,
+  },
+});
 
 export function AppNavigator() {
   return (

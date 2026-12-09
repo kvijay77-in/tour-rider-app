@@ -11,7 +11,8 @@
  * 2. Unregister the push token.
  * 3. deleteUser() from aws-amplify/auth.
  * 4. Clear local data: Remember-Me credentials, review.active, active tour,
- *    profile definitions and tour history caches.
+ *    session tour choice, profile definitions and tour history caches.
+ *    (AuthContext also clears the rider's default tour on this device.)
  *
  * If step 3 fails the session is kept, push registration is restored
  * (best effort) and the error is surfaced.
@@ -29,6 +30,7 @@ import { logger } from '../utils/logger';
 import { clearActiveTourCache } from './activeTourStore';
 import { clearProfileDefinitionsCache } from './profileConfigStore';
 import { clearTourHistoryCache } from './tourHistoryStore';
+import { clearSessionTourId } from './tourContextPreferenceStore';
 import {
   registerPushTokenForCurrentUser,
   unregisterPushTokenForCurrentUser,
@@ -141,6 +143,7 @@ export async function clearLocalAccountData(): Promise<void> {
   }
   await setReviewSessionActive(false);
   await clearActiveTourCache();
+  await clearSessionTourId();
   await clearProfileDefinitionsCache();
   await clearTourHistoryCache();
 }
