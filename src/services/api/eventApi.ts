@@ -28,7 +28,7 @@ function encode(value: string): string {
 
 export async function getEvents(tourId: string): Promise<ApiResponse<{ items: EventDefinition[] }>> {
   logger.debug(TAG, `Fetching events for tour ${tourId}`);
-  const response = await apiClient.get<unknown>(`/v1/tours/${encode(tourId)}/events`);
+  const response = await apiClient.get<unknown>(`/v1/tours/${encode(tourId)}/events`, { maxRetries: 1 });
   return response.success
     ? { ...response, data: { items: normalizeItems<EventDefinition>(response.data) } }
     : response as ApiResponse<{ items: EventDefinition[] }>;

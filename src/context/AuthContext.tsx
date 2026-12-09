@@ -31,6 +31,7 @@ import { ApiError } from '../services/api/apiClient';
 import { getLinkedProfileId } from '../services/api/riderApi';
 import { unregisterPushTokenForCurrentUser } from '../services/push/pushService';
 import { clearActiveTourCache } from '../services/activeTourStore';
+import { clearDefaultTourId, clearSessionTourId } from '../services/tourContextPreferenceStore';
 import { clearProfileDefinitionsCache } from '../services/profileConfigStore';
 import {
   ACCOUNT_DELETED_MESSAGE,
@@ -377,6 +378,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
       if (result.isSignedIn) {
         await setReviewSessionActive(getActiveBackendKind() === 'review');
+        // A fresh sign-in always re-resolves the tour context.
+        await clearSessionTourId();
         const authUser = await buildAuthUser(undefined, options);
         setUser(authUser);
         setPendingAuthChallenge(null);
@@ -439,6 +442,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
 
       await setReviewSessionActive(getActiveBackendKind() === 'review');
+      await clearSessionTourId();
 
       const authUser = await buildAuthUser(undefined, options);
       setUser(authUser);
@@ -537,6 +541,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       await setReviewSessionActive(false);
       routeBackendToPrimary();
       await clearActiveTourCache();
+      await clearSessionTourId();
       await clearProfileDefinitionsCache();
       setUser(null);
       setError(null);
@@ -609,6 +614,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     // Throws AccountDeletionError and keeps the session on failure.
     await deleteCurrentAccount(user.username, password);
+    if (user.profileId) {
+      await clearDefaultTourId(user.profileId);
+    }
 
     routeBackendToPrimary();
     setUser(null);

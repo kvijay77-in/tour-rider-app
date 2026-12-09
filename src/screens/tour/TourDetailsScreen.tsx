@@ -51,7 +51,12 @@ export function TourDetailsScreen({ route, navigation }: {
   const fetchDetails = useCallback(async () => {
     setError(null);
     try {
+      logger.debug(TAG, `GET /v1/tours/${tourId}`);
       const response = await getTourDetails(tourId);
+      logger.debug(
+        TAG,
+        `Tour ${tourId} details: success=${response.success}, status=${response.data?.status ?? 'n/a'}, registrationOpen=${String(response.data?.registrationOpen)}, error=${response.error?.code ?? 'none'}`,
+      );
       if (response.success && response.data) {
         setTour(response.data);
       } else {
@@ -91,6 +96,7 @@ export function TourDetailsScreen({ route, navigation }: {
   const badge = STATUS_BADGE_MAP[tour.status];
   const alreadyEnrolled = isEnrolled && activeTour?.tourId === tourId;
   const canRegister = tour.registrationOpen === true && !alreadyEnrolled;
+  logger.debug(TAG, `Render ${tourId}: isEnrolled=${isEnrolled}, activeTour=${activeTour?.tourId ?? 'none'}, alreadyEnrolled=${alreadyEnrolled}, canRegister=${canRegister}`);
 
   return (
     <SafeAreaView style={styles.safeArea}>

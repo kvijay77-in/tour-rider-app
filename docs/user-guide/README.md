@@ -1,6 +1,6 @@
 # Rider's guide
 
-_Last updated: 2026-10-01_
+_Last updated: 2026-12-09_
 
 Welcome! This guide helps you find your way around the rider app on iOS and Android. If you help test the app, you may have two apps installed: **Tour Rider (Test)** shows an orange **TEST** strip at the top of every screen and uses test data only, while **Tour Rider** is the live app for the real tour. Your tour organizer can tell you where to get the app and which account to use.
 
@@ -39,6 +39,12 @@ For a registered ride, the app checks whether your check-in history has records 
 > 📸 **Screenshot:** Home and tour selector
 >
 > 📸 **Screenshot:** Ride details and tour elevation
+
+### Choosing your tour
+
+When more than one tour is running at the same time, the app asks you to choose your tour right after you sign in. Tap a tour and then **Continue**. Tours you are registered for show **Registered**. Tick **Set as my default tour** to skip this step next time: your default tour opens automatically whenever you sign in on this phone. Without a default, you choose again each time you sign in. If your default tour ends, the app asks you to choose again.
+
+To change tour later, open the menu and tap **Switch Tour**. Your current tour is marked **Current** and your default **Default**. Choose a tour, change the default option if you want, and tap **Switch tour**. The app returns to Home with the new tour. The menu always shows the name of your current tour. **Switch Tour** only appears while more than one tour is running.
 
 ### Tour details and registration
 
@@ -88,7 +94,7 @@ The **Training Challenge** card and menu item open a “Coming soon” page. Tra
 
 ## Menu and sign out
 
-Open the menu to find **Home**, **View Profile**, **Notifications**, **Training Challenge**, **Tour**, **Events** and **Change Password**. Use **Log out** in the menu or the sign-out icon in the top bar when you are finished, especially on a shared device.
+Open the menu to see your current tour and find **Home**, **View Profile**, **Notifications**, **Training Challenge**, **Tour**, **Switch Tour** (when more than one tour is running), **Events** and **Change Password**. Use **Log out** in the menu or the sign-out icon in the top bar when you are finished, especially on a shared device.
 
 > 📸 **Screenshot:** Drawer menu
 

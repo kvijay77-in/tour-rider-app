@@ -19,7 +19,7 @@ import { StageIndicator } from '../../components/checkin/StageIndicator';
 import { CheckInCard } from '../../components/checkin/CheckInCard';
 import { SelfCheckInPanel } from '../../components/checkin/SelfCheckInPanel';
 import { useTour } from '../../hooks/useTour';
-import { getRideCheckIns, getRiderRideCheckIns } from '../../services/api/checkInApi';
+import { getRiderRideCheckIns } from '../../services/api/checkInApi';
 import { getRideDetails } from '../../services/api/rideApi';
 import { logger } from '../../utils/logger';
 import type { CheckIn } from '../../types/checkin';
@@ -32,6 +32,15 @@ const TAG = 'CheckInStatusScreen';
 type Props = {
   route?: { params?: TourStackParamList['CheckInStatus'] };
 };
+
+/** Keep only records for the selected ride (the API may return the rider's whole history). */
+function filterToRide(records: CheckIn[], rideId: string, rideNo?: number): CheckIn[] {
+  return records.filter((record) => {
+    if (typeof record.rideNo === 'number' && typeof rideNo === 'number') return record.rideNo === rideNo;
+    if (record.rideId) return record.rideId === rideId;
+    return true;
+  });
+}
 
 export function CheckInStatusScreen({ route }: Props) {
   const {
@@ -50,6 +59,10 @@ export function CheckInStatusScreen({ route }: Props) {
   const routeParams = route?.params;
 
   const fetchData = useCallback(async () => {
+    logger.debug(
+      TAG,
+      `fetchData: mode=${routeParams ? 'route-params' : 'active-ride'}, routeParams=${JSON.stringify(routeParams ?? null)}, activeTour=${activeTour?.tourId ?? 'none'}, riderId=${enrollment?.riderId ?? 'none'}, todaysRide=${activeTodaysRide ? `${activeTodaysRide.rideId}#${activeTodaysRide.rideNo}` : 'none'}`,
+    );
     if (routeParams) {
       setError(null);
       try {
@@ -58,6 +71,10 @@ export function CheckInStatusScreen({ route }: Props) {
           getRiderRideCheckIns(routeParams.tourId, routeParams.riderId, routeParams.rideNo),
         ]);
 
+        logger.debug(
+          TAG,
+          `GET ride ${routeParams.rideId}: success=${rideResponse.success}; GET riders/${routeParams.riderId}/rides/${routeParams.rideNo}/checkins: success=${checkInsResponse.success}, records=${checkInsResponse.data?.checkIns?.length ?? 0}, available=${checkInsResponse.data?.available}`,
+        );
         if (rideResponse.success && rideResponse.data) {
           setRide(rideResponse.data);
         } else {
@@ -65,7 +82,10 @@ export function CheckInStatusScreen({ route }: Props) {
         }
 
         if (checkInsResponse.success && checkInsResponse.data) {
-          setCheckIns(checkInsResponse.data.checkIns);
+          const all = checkInsResponse.data.checkIns;
+          const scoped = filterToRide(all, routeParams.rideId, routeParams.rideNo);
+          logger.debug(TAG, `Check-ins for ride ${routeParams.rideId}#${routeParams.rideNo}: ${all.length} returned, ${scoped.length} kept; rideNos=${JSON.stringify([...new Set(all.map((c) => c.rideNo))])}, rideIds=${JSON.stringify([...new Set(all.map((c) => c.rideId))])}`);
+          setCheckIns(scoped);
         } else {
           setCheckIns([]);
         }
@@ -96,14 +116,18 @@ export function CheckInStatusScreen({ route }: Props) {
 
       setRide(activeTodaysRide);
 
-      const checkInsResponse = await getRideCheckIns(
+      const checkInsResponse = await getRiderRideCheckIns(
         activeTour.tourId,
-        activeTodaysRide.rideId,
-        { riderId: enrollment.riderId },
+        enrollment.riderId,
+        activeTodaysRide.rideNo,
       );
 
+      logger.debug(TAG, `GET riders/${enrollment.riderId}/rides/${activeTodaysRide.rideNo}/checkins: success=${checkInsResponse.success}, records=${checkInsResponse.data?.checkIns?.length ?? 0}`);
       if (checkInsResponse.success && checkInsResponse.data) {
-        setCheckIns(checkInsResponse.data.items);
+        const all = checkInsResponse.data.checkIns;
+        const scoped = filterToRide(all, activeTodaysRide.rideId, activeTodaysRide.rideNo);
+        logger.debug(TAG, `Check-ins for today's ride: ${all.length} returned, ${scoped.length} kept`);
+        setCheckIns(scoped);
       } else {
         setCheckIns([]);
       }
@@ -206,12 +230,16 @@ export function CheckInStatusScreen({ route }: Props) {
             <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
           }
           ListEmptyComponent={
-            <Text style={styles.emptyText}>No check-ins recorded for today&apos;s ride.</Text>
+            <Text style={styles.emptyText}>
+              {routeParams ? 'No check-in recorded for this ride.' : 'No check-ins recorded for today\u2019s ride.'}
+            </Text>
           }
         />
       ) : (
         <View style={styles.centered}>
-          <Text style={styles.infoText}>No ride scheduled for today.</Text>
+          <Text style={styles.infoText}>
+            {routeParams ? 'No check-in details available for this ride.' : 'No ride scheduled for today.'}
+          </Text>
         </View>
       )}
     </SafeAreaView>

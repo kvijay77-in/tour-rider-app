@@ -16,7 +16,7 @@ jest.mock('../../src/config/subscription.config', () => ({
 }));
 
 import { StageType } from '../../src/constants/stages';
-import { TourProvider, useTour } from '../../src/context/TourContext';
+import { TourProvider, resolveTourContext, useTour } from '../../src/context/TourContext';
 import { RideStatus, type Ride } from '../../src/types/ride';
 import { TourRiderStatus, TourStatus, type Tour, type TourRider } from '../../src/types/tour';
 
@@ -29,8 +29,30 @@ jest.mock('../../src/context/RiderContext', () => ({
 }));
 
 jest.mock('../../src/services/api/tourApi', () => ({
-  getActiveTour: jest.fn(),
+  getActiveTours: jest.fn(),
+  getProfileTourParticipations: jest.fn(),
   getTourRiderByProfile: jest.fn(),
+}));
+
+const mockPreferences = {
+  defaults: new Map<string, string>(),
+  session: null as { profileId: string; tourId: string } | null,
+};
+
+jest.mock('../../src/services/tourContextPreferenceStore', () => ({
+  getDefaultTourId: jest.fn(async (profileId: string) => mockPreferences.defaults.get(profileId) ?? null),
+  setDefaultTourId: jest.fn(async (profileId: string, tourId: string) => {
+    mockPreferences.defaults.set(profileId, tourId);
+  }),
+  clearDefaultTourId: jest.fn(async (profileId: string) => {
+    mockPreferences.defaults.delete(profileId);
+  }),
+  getSessionTourId: jest.fn(async (profileId: string) => (
+    mockPreferences.session?.profileId === profileId ? mockPreferences.session.tourId : null
+  )),
+  setSessionTourId: jest.fn(async (profileId: string, tourId: string) => {
+    mockPreferences.session = { profileId, tourId };
+  }),
 }));
 
 jest.mock('../../src/services/api/rideApi', () => ({
@@ -63,8 +85,13 @@ const { useRider } = jest.requireMock('../../src/context/RiderContext') as {
   useRider: jest.Mock;
 };
 
-const { getActiveTour, getTourRiderByProfile } = jest.requireMock('../../src/services/api/tourApi') as {
-  getActiveTour: jest.Mock;
+const {
+  getActiveTours,
+  getProfileTourParticipations,
+  getTourRiderByProfile,
+} = jest.requireMock('../../src/services/api/tourApi') as {
+  getActiveTours: jest.Mock;
+  getProfileTourParticipations: jest.Mock;
   getTourRiderByProfile: jest.Mock;
 };
 
@@ -78,6 +105,10 @@ const {
 } = jest.requireMock('../../src/services/activeTourStore') as {
   cacheActiveTourSnapshot: jest.Mock;
   getCachedActiveTourSnapshot: jest.Mock;
+};
+
+const { clearDefaultTourId } = jest.requireMock('../../src/services/tourContextPreferenceStore') as {
+  clearDefaultTourId: jest.Mock;
 };
 
 const baseTour = (): Tour => ({
@@ -117,8 +148,19 @@ const baseRide = (): Ride => ({
   status: RideStatus.ACTIVE,
 });
 
+const secondTour = (): Tour => ({
+  ...baseTour(),
+  tourId: 'TOK-2026',
+  name: 'Tour of Kerala 2026',
+});
+
+type TourContextValue = ReturnType<typeof useTour>;
+let latestContext: TourContextValue | null = null;
+
 function Consumer() {
-  const { activeTour, activeRides, activeTodaysRide, enrollment, isEnrolled, isLoading } = useTour();
+  const context = useTour();
+  latestContext = context;
+  const { activeTour, activeRides, activeTodaysRide, enrollment, isEnrolled, isLoading } = context;
 
   return (
     React.createElement(
@@ -136,10 +178,25 @@ function Consumer() {
   );
 }
 
+function context(): TourContextValue {
+  if (!latestContext) throw new Error('TourProvider not rendered');
+  return latestContext;
+}
+
 async function flushEffects(): Promise<void> {
   await act(async () => {
-    await Promise.resolve();
+    for (let i = 0; i < 20; i += 1) {
+      await Promise.resolve();
+    }
   });
+}
+
+async function renderProvider() {
+  const renderer = await renderAsync(
+    React.createElement(TourProvider, null, React.createElement(Consumer)),
+  );
+  await flushEffects();
+  return renderer;
 }
 
 describe('TourProvider', () => {
@@ -153,6 +210,13 @@ describe('TourProvider', () => {
 
     useAuth.mockReturnValue({ user: { profileId: 'PROFILE-1' } });
     useRider.mockReturnValue({ hasProfile: true, isLoading: false });
+    mockPreferences.defaults.clear();
+    mockPreferences.session = null;
+    latestContext = null;
+    getProfileTourParticipations.mockResolvedValue({ success: true, data: { items: [] } });
+    getTourRiderByProfile.mockResolvedValue({ success: true, data: baseEnrollment() });
+    getTourRides.mockResolvedValue({ success: true, data: { items: [] } });
+    cacheActiveTourSnapshot.mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -171,7 +235,7 @@ describe('TourProvider', () => {
       refreshedAt: '2026-02-12T09:00:00.000Z',
     };
 
-    getActiveTour.mockResolvedValue({ success: true, data: tour });
+    getActiveTours.mockResolvedValue([tour]);
     getTourRiderByProfile.mockResolvedValue({ success: true, data: enrollment });
     getTourRides.mockResolvedValue({ success: true, data: { items: [ride] } });
     cacheActiveTourSnapshot.mockResolvedValue(undefined);
@@ -183,7 +247,7 @@ describe('TourProvider', () => {
 
     await flushEffects();
 
-    expect(getActiveTour).toHaveBeenCalledTimes(1);
+    expect(getActiveTours).toHaveBeenCalledTimes(1);
     expect(getTourRiderByProfile).toHaveBeenCalledTimes(1);
     expect(getTourRides).toHaveBeenCalledTimes(1);
     expect(cacheActiveTourSnapshot).toHaveBeenCalledWith(snapshot);
@@ -212,7 +276,7 @@ describe('TourProvider', () => {
       refreshedAt: '2026-02-12T09:00:00.000Z',
     };
 
-    getActiveTour.mockResolvedValue({ success: true, data: tour });
+    getActiveTours.mockResolvedValue([tour]);
     getTourRiderByProfile.mockRejectedValue(new Error('Not enrolled'));
     getTourRides.mockResolvedValue({ success: true, data: { items: [ride] } });
     cacheActiveTourSnapshot.mockResolvedValue(undefined);
@@ -224,7 +288,7 @@ describe('TourProvider', () => {
 
     await flushEffects();
 
-    expect(getActiveTour).toHaveBeenCalledTimes(1);
+    expect(getActiveTours).toHaveBeenCalledTimes(1);
     expect(getTourRiderByProfile).toHaveBeenCalledTimes(1);
     expect(getTourRides).toHaveBeenCalledTimes(1);
     expect(cacheActiveTourSnapshot).toHaveBeenCalledWith(snapshot);
@@ -241,5 +305,155 @@ describe('TourProvider', () => {
     expect(parsed.activeRideIds).toContain('RIDE001');
     expect(parsed.enrollmentStatus).toBeNull();
     expect(parsed.isEnrolled).toBe(false);
+  });
+
+  it('uses the only active tour, records it for the session and forgets a stale default', async () => {
+    mockPreferences.defaults.set('PROFILE-1', 'OLD-TOUR');
+    getActiveTours.mockResolvedValue([baseTour()]);
+
+    await renderProvider();
+
+    expect(context().activeTour?.tourId).toBe('TOT-2026');
+    expect(context().needsTourSelection).toBe(false);
+    expect(context().hasResolvedTourContext).toBe(true);
+    expect(clearDefaultTourId).toHaveBeenCalledWith('PROFILE-1');
+    expect(mockPreferences.defaults.has('PROFILE-1')).toBe(false);
+    expect(mockPreferences.session).toEqual({ profileId: 'PROFILE-1', tourId: 'TOT-2026' });
+    expect(getProfileTourParticipations).not.toHaveBeenCalled();
+  });
+
+  it('asks the rider to choose when several tours are active and none is chosen', async () => {
+    getActiveTours.mockResolvedValue([baseTour(), secondTour()]);
+    getProfileTourParticipations.mockResolvedValue({
+      success: true,
+      data: { items: [{ ...baseEnrollment(), tourId: 'TOK-2026' }] },
+    });
+
+    await renderProvider();
+
+    expect(context().needsTourSelection).toBe(true);
+    expect(context().activeTour).toBeNull();
+    expect(context().activeTours.map((tour) => tour.tourId)).toEqual(['TOT-2026', 'TOK-2026']);
+    expect(context().registeredTourIds).toEqual(['TOK-2026']);
+    expect(context().hasResolvedTourContext).toBe(true);
+    expect(getTourRides).not.toHaveBeenCalled();
+  });
+
+  it('uses the default tour when it is still active', async () => {
+    mockPreferences.defaults.set('PROFILE-1', 'TOK-2026');
+    getActiveTours.mockResolvedValue([baseTour(), secondTour()]);
+
+    await renderProvider();
+
+    expect(context().needsTourSelection).toBe(false);
+    expect(context().activeTour?.tourId).toBe('TOK-2026');
+    expect(context().defaultTourId).toBe('TOK-2026');
+    expect(getTourRides).toHaveBeenCalledWith('TOK-2026');
+  });
+
+  it('forgets a default tour that is no longer active and asks the rider to choose', async () => {
+    mockPreferences.defaults.set('PROFILE-1', 'OLD-TOUR');
+    getActiveTours.mockResolvedValue([baseTour(), secondTour()]);
+
+    await renderProvider();
+
+    expect(clearDefaultTourId).toHaveBeenCalledWith('PROFILE-1');
+    expect(context().defaultTourId).toBeNull();
+    expect(context().needsTourSelection).toBe(true);
+  });
+
+  it('keeps the tour chosen in this session over the default tour', async () => {
+    mockPreferences.defaults.set('PROFILE-1', 'TOT-2026');
+    mockPreferences.session = { profileId: 'PROFILE-1', tourId: 'TOK-2026' };
+    getActiveTours.mockResolvedValue([baseTour(), secondTour()]);
+
+    await renderProvider();
+
+    expect(context().activeTour?.tourId).toBe('TOK-2026');
+    expect(context().defaultTourId).toBe('TOT-2026');
+  });
+
+  it('switches the tour context and saves the default when asked', async () => {
+    getActiveTours.mockResolvedValue([baseTour(), secondTour()]);
+    await renderProvider();
+    expect(context().needsTourSelection).toBe(true);
+
+    await act(async () => {
+      await context().selectTourContext('TOK-2026', { setAsDefault: true });
+    });
+
+    expect(context().needsTourSelection).toBe(false);
+    expect(context().activeTour?.tourId).toBe('TOK-2026');
+    expect(context().defaultTourId).toBe('TOK-2026');
+    expect(mockPreferences.defaults.get('PROFILE-1')).toBe('TOK-2026');
+    expect(mockPreferences.session).toEqual({ profileId: 'PROFILE-1', tourId: 'TOK-2026' });
+    expect(cacheActiveTourSnapshot).toHaveBeenLastCalledWith(
+      expect.objectContaining({ tour: expect.objectContaining({ tourId: 'TOK-2026' }) }),
+    );
+  });
+
+  it('clears the default when the default tour is picked without the default option', async () => {
+    mockPreferences.defaults.set('PROFILE-1', 'TOK-2026');
+    getActiveTours.mockResolvedValue([baseTour(), secondTour()]);
+    await renderProvider();
+
+    await act(async () => {
+      await context().selectTourContext('TOK-2026', { setAsDefault: false });
+    });
+
+    expect(context().defaultTourId).toBeNull();
+    expect(mockPreferences.defaults.has('PROFILE-1')).toBe(false);
+  });
+
+  it('keeps the default of another tour when switching without the default option', async () => {
+    mockPreferences.defaults.set('PROFILE-1', 'TOT-2026');
+    getActiveTours.mockResolvedValue([baseTour(), secondTour()]);
+    await renderProvider();
+
+    await act(async () => {
+      await context().selectTourContext('TOK-2026');
+    });
+
+    expect(context().activeTour?.tourId).toBe('TOK-2026');
+    expect(context().defaultTourId).toBe('TOT-2026');
+  });
+
+  it('has no tour context and forgets the default when no tour is active', async () => {
+    mockPreferences.defaults.set('PROFILE-1', 'TOT-2026');
+    getActiveTours.mockResolvedValue([]);
+
+    await renderProvider();
+
+    expect(context().activeTour).toBeNull();
+    expect(context().needsTourSelection).toBe(false);
+    expect(context().hasResolvedTourContext).toBe(true);
+    expect(mockPreferences.defaults.has('PROFILE-1')).toBe(false);
+  });
+
+  it('does not use cached snapshots to resolve the tour context', async () => {
+    getActiveTours.mockResolvedValue([baseTour()]);
+    await renderProvider();
+    expect(getCachedActiveTourSnapshot).not.toHaveBeenCalled();
+  });
+});
+
+describe('resolveTourContext', () => {
+  const tours = [baseTour(), secondTour()];
+
+  it('returns null without active tours', () => {
+    expect(resolveTourContext([], { sessionTourId: 'TOT-2026', defaultTourId: null })).toBeNull();
+  });
+
+  it('returns the only active tour regardless of stored choices', () => {
+    expect(resolveTourContext([baseTour()], { sessionTourId: 'X', defaultTourId: 'Y' })?.tourId)
+      .toBe('TOT-2026');
+  });
+
+  it('prefers the session choice, then the default, else null', () => {
+    expect(resolveTourContext(tours, { sessionTourId: 'TOK-2026', defaultTourId: 'TOT-2026' })?.tourId)
+      .toBe('TOK-2026');
+    expect(resolveTourContext(tours, { sessionTourId: null, defaultTourId: 'TOK-2026' })?.tourId)
+      .toBe('TOK-2026');
+    expect(resolveTourContext(tours, { sessionTourId: 'GONE', defaultTourId: 'GONE' })).toBeNull();
   });
 });

@@ -35,12 +35,17 @@ export type MainDrawerParamList = {
   Tour: NavigatorScreenParams<TourStackParamList> | undefined;
   Events: undefined;
   ChangePassword: undefined;
+  /** Only registered while more than one tour is active. */
+  SwitchTour: undefined;
 };
 
 /** Event list and details screens. */
 export type EventsStackParamList = {
   EventsList: undefined;
   EventDetails: { tourId: string; eventId: string; riderId: string };
+  PastTours: undefined;
+  /** `past`: only historical events of the tour; `all`: every event (for past tours). */
+  TourEvents: { tourId: string; tourName: string; riderId: string; scope: 'past' | 'all' };
 };
 
 /**
@@ -78,6 +83,8 @@ export type AppStackParamList = {
   MainTabs: { successMessage?: string } | undefined;
   ProfileCreation: undefined;
   ChangePassword: undefined;
+  /** Forced tour context choice after sign-in when several tours are active. */
+  TourSelection: undefined;
 };
 
 /**

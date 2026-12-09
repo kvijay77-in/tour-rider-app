@@ -99,7 +99,13 @@ beforeEach(() => {
     activeSnapshotRefreshedAt: null,
     isEnrolled: true,
     isLoading: false,
+    activeTours: [],
+    registeredTourIds: [],
+    defaultTourId: null,
+    needsTourSelection: false,
+    hasResolvedTourContext: true,
     loadActiveTour: jest.fn(),
+    selectTourContext: jest.fn(),
     setActiveTour: jest.fn(),
   });
   mockedUseRider.mockReturnValue({
@@ -247,7 +253,13 @@ describe('SelfCheckInPanel', () => {
       activeSnapshotRefreshedAt: null,
       isEnrolled: false,
       isLoading: false,
+      activeTours: [],
+      registeredTourIds: [],
+      defaultTourId: null,
+      needsTourSelection: false,
+      hasResolvedTourContext: true,
       loadActiveTour: jest.fn(),
+      selectTourContext: jest.fn(),
       setActiveTour: jest.fn(),
     });
     const unregistered = render(<SelfCheckInPanel />);
@@ -262,7 +274,13 @@ describe('SelfCheckInPanel', () => {
       activeSnapshotRefreshedAt: null,
       isEnrolled: true,
       isLoading: false,
+      activeTours: [],
+      registeredTourIds: [],
+      defaultTourId: null,
+      needsTourSelection: false,
+      hasResolvedTourContext: true,
       loadActiveTour: jest.fn(),
+      selectTourContext: jest.fn(),
       setActiveTour: jest.fn(),
     });
     const staleRide = render(<SelfCheckInPanel expectedRideId="RIDE-OTHER" />);

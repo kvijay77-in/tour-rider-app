@@ -10,11 +10,13 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { COLORS } from '../constants';
 import { useAuth } from '../hooks/useAuth';
+import { useTour } from '../hooks/useTour';
 import { HomeScreen } from '../screens/home/HomeScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
 import { TrainingChallengeScreen } from '../screens/training/TrainingChallengeScreen';
 import { ChangePasswordScreen } from '../screens/auth/ChangePasswordScreen';
 import { NotificationsScreen } from '../screens/notifications/NotificationsScreen';
+import { SwitchTourScreen } from '../screens/tour/SwitchTourScreen';
 import { NotificationBell } from '../components/common/NotificationBell';
 import { DrawerContent } from './DrawerContent';
 import { TourStackNavigator } from './TourStackNavigator';
@@ -29,6 +31,8 @@ type MainDrawerNavigatorProps = {
 
 export function MainDrawerNavigator({ route }: MainDrawerNavigatorProps) {
   const { logout } = useAuth();
+  const { activeTours } = useTour();
+  const canSwitchTour = activeTours.length > 1;
   const successMessage = route?.params?.successMessage;
 
   return (
@@ -91,6 +95,13 @@ export function MainDrawerNavigator({ route }: MainDrawerNavigatorProps) {
           headerShown: false,
         }}
       />
+      {canSwitchTour ? (
+        <Drawer.Screen
+          name="SwitchTour"
+          component={SwitchTourScreen}
+          options={{ title: 'Switch Tour' }}
+        />
+      ) : null}
       <Drawer.Screen
         name="Events"
         component={EventsStackNavigator}
