@@ -319,7 +319,7 @@ export function TourScreen({ navigation }: Props) {
 
   const openCheckIn = useCallback((tourId: string, rideId: string, rideNo: number) => {
     const participation = getParticipation(tourId);
-    if (!participation) {
+    if (!participation?.riderId) {
       return;
     }
 

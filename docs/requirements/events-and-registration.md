@@ -1,17 +1,19 @@
 # Events and registration
 
-_Last updated: 2026-10-01_
+_Last updated: 2026-12-10_
 
 ## Rider event list
 
 - Events are available from the authenticated drawer alongside Tour.
 - The app lists events for the rider's tour participations and places the active tour first.
+- Tour registration events (`participantScope = APPLICANT`) are not listed in Events or on Home; they appear only in the [Join a Tour journey](tours-and-registration.md#join-a-tour-registration). Applicants without a Rider ID are not treated as tour participants.
+- An occurrence can span several days; its card shows the date range. Outside an activity's window, as reported by the backend, the activity cannot be marked complete or opted out and the card says when it is open.
 - Each event shows its name, type, location, and whether occurrence registration is required.
 - Event details show activities in `sequenceNo` order, mandatory markers, and occurrences by date and sequence number with status.
 
 ## Occurrence registration
 
-- The event bootstrap provides caller-aware registration and resolved self-service permissions for future `PLANNED` and `ACTIVE` occurrences. The rider progress registration list supplies effective registration state for listed occurrences outside that bootstrap window.
+- The event bootstrap provides caller-aware registration and resolved self-service permissions for `PLANNED` and `ACTIVE` occurrences that have not ended. The rider progress registration list supplies effective registration state for listed occurrences outside that bootstrap window.
 - For events with registration enabled, every occurrence shows Registered or Not registered. Register and Un-register are available only while that occurrence is `PLANNED`.
 - For events without registration, show **All tour riders participate** and do not present registration actions.
 - Refresh bootstrap and rider progress after registration mutations, on pull-to-refresh, and when the details screen regains focus.

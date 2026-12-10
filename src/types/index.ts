@@ -8,7 +8,18 @@ export type {
   ProfileAttributeFileUrlResponse,
   LinkProfileResponse,
 } from './rider';
-export type { Tour, TourParticipation, TourRider, TourRegistrationRequest, RiderTourStatistics } from './tour';
+export type { Tour, TourParticipation, TourRider, RiderTourStatistics } from './tour';
+export type {
+  ActivityInputValue,
+  ApplicantStatus,
+  ApplicantStatusHistoryEntry,
+  IdKindFormat,
+  IdSequenceConfig,
+  MyApplication,
+  ParticipantSummary,
+  RegistrationOpenTour,
+  SubmittedInputs,
+} from './registration';
 export { TourStatus, TourRiderStatus } from './tour';
 export type { Ride, RideSelfService, RideSelfServiceStage, Stage } from './ride';
 export { RideStatus } from './ride';
@@ -33,6 +44,10 @@ export type {
 export type { ApiResponse, PaginatedResponse } from './api';
 export type { ArtifactDisplayMetadata, ArtifactManifestItem, ArtifactScope } from './artifact';
 export type {
+  ActivityDecisionOption,
+  ActivityEffect,
+  ActivityInputField,
+  ActivityInputType,
   EventActivity,
   EventActivityOutcome,
   EventActivityRecord,
@@ -45,6 +60,7 @@ export type {
   EventProgressRegistration,
   EventType,
   EventVariantOption,
+  ParticipantScope,
   RiderEventProgress,
   SelfEventRecordRequest,
 } from './event';
@@ -55,6 +71,7 @@ export type {
   EventsStackParamList,
   TourStackParamList,
   HomeStackParamList,
+  RegistrationStackParamList,
   CheckInStackParamList,
   AppStackParamList,
   RootStackParamList,

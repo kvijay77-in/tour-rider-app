@@ -4,6 +4,7 @@
 
 import {
   getActiveTours,
+  getRegistrationOpenTours,
   getProfileTourParticipations,
   getTours,
   getTourDetails,
@@ -183,5 +184,32 @@ describe('getProfileTourParticipations', () => {
     expect(mockedGet).toHaveBeenCalledWith('/v1/profile/P%2F1/tours');
     expect(result.data?.items).toHaveLength(1);
     expect(result.data?.items[0]?.tourId).toBe('T1');
+  });
+});
+
+describe('getRegistrationOpenTours', () => {
+  it('reads the tours open for registration', async () => {
+    mockedGet.mockResolvedValueOnce({
+      success: true,
+      data: { tours: [{ tourId: 'T9', registrationEventId: 'EVT-REG' }], count: 1 },
+      timestamp: '',
+    });
+
+    await expect(getRegistrationOpenTours()).resolves.toEqual([
+      { tourId: 'T9', registrationEventId: 'EVT-REG' },
+    ]);
+    expect(mockedGet).toHaveBeenCalledWith('/v1/tours/registration-open');
+  });
+
+  it('resolves to an empty list and throws on an unsuccessful response', async () => {
+    mockedGet.mockResolvedValueOnce({ success: true, data: { count: 0 }, timestamp: '' });
+    await expect(getRegistrationOpenTours()).resolves.toEqual([]);
+
+    mockedGet.mockResolvedValueOnce({
+      success: false,
+      error: { code: 'INTERNAL_ERROR', message: 'Boom' },
+      timestamp: '',
+    });
+    await expect(getRegistrationOpenTours()).rejects.toThrow('Boom');
   });
 });

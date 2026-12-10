@@ -33,6 +33,21 @@ export function navigateForNotificationTarget(
     return;
   }
 
+  // `RiderTours` is the target of older registration rules.
+  if (screen === 'TourRegistration' || screen === 'RiderTours') {
+    const tourId = typeof params?.tourId === 'string' ? params.tourId : fallbackTourId;
+
+    if (tourId) {
+      navigationRef.navigate('JoinTour', {
+        screen: 'MyRegistration',
+        params: { tourId },
+        // Keep the tour list underneath, so Back works.
+        initial: false,
+      });
+      return;
+    }
+  }
+
   if (screen === 'RIDE_DETAILS') {
     const rideId = typeof params?.rideId === 'string' ? params.rideId : undefined;
     const tourId = typeof params?.tourId === 'string' ? params.tourId : fallbackTourId;

@@ -18,7 +18,7 @@ import { TourStatus } from '../../types';
 
 export interface TourCardProps {
   /** Tour data to display */
-  tour: Tour;
+  tour: Pick<Tour, 'name' | 'status' | 'startDate' | 'endDate' | 'location'>;
   /** Handler invoked when the card is pressed */
   onPress: () => void;
 }

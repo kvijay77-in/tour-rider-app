@@ -1,149 +1,27 @@
 /**
- * Tour details screen — shows full tour information with register action.
+ * Tour details for registration — tour summary, registration event and the
+ * entry point to pre-register or follow an existing application.
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  StyleSheet,
-} from 'react-native';
+import React from 'react';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { COLORS } from '../../constants';
-import { LoadingSpinner } from '../../components/common/LoadingSpinner';
-import { Card } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
+import { Card } from '../../components/common/Card';
+import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { StatusBadge } from '../../components/common/StatusBadge';
-import { getTourDetails } from '../../services/api/tourApi';
-import { formatDate } from '../../utils/dateFormatter';
-import { logger } from '../../utils/logger';
-import { useTour } from '../../hooks/useTour';
-import type { Tour } from '../../types/tour';
-import { TourStatus } from '../../types/tour';
+import { formatEventDateRange } from '../../utils/eventPresentation';
+import {
+  canPreRegister,
+  getApplicantStatusPresentation,
+} from '../../utils/registrationPresentation';
+import { useRegistrationContext } from './registrationData';
+import type { RegistrationStackParamList } from '../../types/navigation';
 
-const TAG = 'TourDetailsScreen';
-
-const STATUS_BADGE_MAP: Record<TourStatus, { label: string; color: string }> = {
-  [TourStatus.PLANNING]: { label: 'Planning', color: COLORS.gray[400] },
-  [TourStatus.PROVISIONING]: { label: 'Provisioning', color: COLORS.info },
-  [TourStatus.ACTIVE]: { label: 'Active', color: COLORS.success },
-  [TourStatus.COMPLETED]: { label: 'Completed', color: COLORS.secondary },
-  [TourStatus.ARCHIVED]: { label: 'Archived', color: COLORS.gray[500] },
-};
-
-interface RouteParams {
-  tourId: string;
-}
-
-export function TourDetailsScreen({ route, navigation }: {
-  route: { params: RouteParams };
-  navigation: { navigate: (screen: string, params?: Record<string, unknown>) => void; goBack: () => void };
-}) {
-  const { tourId } = route.params;
-  const { isEnrolled, activeTour } = useTour();
-
-  const [tour, setTour] = useState<Tour | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchDetails = useCallback(async () => {
-    setError(null);
-    try {
-      logger.debug(TAG, `GET /v1/tours/${tourId}`);
-      const response = await getTourDetails(tourId);
-      logger.debug(
-        TAG,
-        `Tour ${tourId} details: success=${response.success}, status=${response.data?.status ?? 'n/a'}, registrationOpen=${String(response.data?.registrationOpen)}, error=${response.error?.code ?? 'none'}`,
-      );
-      if (response.success && response.data) {
-        setTour(response.data);
-      } else {
-        setError(response.error?.message ?? 'Failed to load tour details.');
-      }
-    } catch (err) {
-      logger.error(TAG, 'Error fetching tour details', err);
-      setError('Unable to load tour details. Please try again.');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [tourId]);
-
-  useEffect(() => {
-    fetchDetails();
-  }, [fetchDetails]);
-
-  if (isLoading) {
-    return (
-      <SafeAreaView style={styles.safeArea}>
-        <LoadingSpinner message="Loading tour details..." />
-      </SafeAreaView>
-    );
-  }
-
-  if (error || !tour) {
-    return (
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.centered}>
-          <Text style={styles.errorText}>{error ?? 'Tour not found.'}</Text>
-          <Button title="Go Back" onPress={() => navigation.goBack()} variant="secondary" />
-        </View>
-      </SafeAreaView>
-    );
-  }
-
-  const badge = STATUS_BADGE_MAP[tour.status];
-  const alreadyEnrolled = isEnrolled && activeTour?.tourId === tourId;
-  const canRegister = tour.registrationOpen === true && !alreadyEnrolled;
-  logger.debug(TAG, `Render ${tourId}: isEnrolled=${isEnrolled}, activeTour=${activeTour?.tourId ?? 'none'}, alreadyEnrolled=${alreadyEnrolled}, canRegister=${canRegister}`);
-
-  return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.container}>
-        <View style={styles.header}>
-          <Text style={styles.tourName}>{tour.name}</Text>
-          <StatusBadge status={badge.label} color={badge.color} />
-        </View>
-
-        <Card style={styles.detailCard}>
-          <DetailRow label="Dates" value={`${formatDate(tour.startDate)} – ${formatDate(tour.endDate)}`} />
-          {tour.location ? <DetailRow label="Location" value={tour.location} /> : null}
-          {tour.organizer ? <DetailRow label="Organizer" value={tour.organizer} /> : null}
-          {tour.rideCount != null ? <DetailRow label="Rides" value={String(tour.rideCount)} /> : null}
-        </Card>
-
-        {tour.description ? (
-          <Card style={styles.detailCard}>
-            <Text style={styles.sectionTitle}>Description</Text>
-            <Text style={styles.descriptionText}>{tour.description}</Text>
-          </Card>
-        ) : null}
-
-        {alreadyEnrolled ? (
-          <View style={styles.enrolledBanner}>
-            <Text style={styles.enrolledText}>You are enrolled in this tour.</Text>
-          </View>
-        ) : null}
-
-        {canRegister ? (
-          <Button
-            title="Register for Tour"
-            onPress={() => navigation.navigate('TourRegistration', { tourId })}
-          />
-        ) : null}
-
-        {!canRegister && !alreadyEnrolled ? (
-          <Text style={styles.closedText}>Registration is not currently open for this tour.</Text>
-        ) : null}
-      </ScrollView>
-    </SafeAreaView>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Detail row helper
-// ---------------------------------------------------------------------------
+type Props = NativeStackScreenProps<RegistrationStackParamList, 'RegistrationTourDetails'>;
 
 function DetailRow({ label, value }: { label: string; value: string }) {
   return (
@@ -154,40 +32,87 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Styles
-// ---------------------------------------------------------------------------
+export function TourDetailsScreen({ route, navigation }: Props) {
+  const { tourId } = route.params;
+  const { data, loading, refreshing, error, refresh } = useRegistrationContext(tourId);
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <LoadingSpinner message="Loading tour details..." />
+      </SafeAreaView>
+    );
+  }
+
+  const tour = data?.tour;
+  const application = data?.application;
+  const badge = application
+    ? getApplicantStatusPresentation(application.status, application.statusLabel)
+    : null;
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['left', 'right', 'bottom']}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+      >
+        {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+        {data && tour ? (
+          <>
+            <Text style={styles.tourName}>{tour.name}</Text>
+
+            <Card style={styles.card}>
+              <DetailRow label="Dates" value={formatEventDateRange(tour.startDate, tour.endDate)} />
+              {tour.location ? <DetailRow label="Location" value={tour.location} /> : null}
+              {tour.organizer ? <DetailRow label="Organizer" value={tour.organizer} /> : null}
+              {tour.rideCount != null ? <DetailRow label="Rides" value={String(tour.rideCount)} /> : null}
+            </Card>
+
+            {tour.description ? (
+              <Card style={styles.card}>
+                <Text style={styles.sectionTitle}>Description</Text>
+                <Text style={styles.body}>{tour.description}</Text>
+              </Card>
+            ) : null}
+
+            {data.event ? (
+              <Card style={styles.card}>
+                <Text style={styles.sectionTitle}>{data.event.eventName}</Text>
+                <Text style={styles.body}>
+                  {formatEventDateRange(data.event.startDate, data.event.endDate)}
+                </Text>
+              </Card>
+            ) : null}
+
+            {application && badge ? (
+              <>
+                <View style={styles.statusRow}>
+                  <Text style={styles.body}>Your registration {application.preRegistrationId}</Text>
+                  <StatusBadge status={badge.label} color={badge.color} />
+                </View>
+                <Button
+                  title="View my registration"
+                  onPress={() => navigation.navigate('MyRegistration', { tourId })}
+                />
+              </>
+            ) : canPreRegister(data.event, data.occurrence) ? (
+              <Button title="Pre-register" onPress={() => navigation.navigate('PreRegister', { tourId })} />
+            ) : (
+              <Text style={styles.closed}>Pre-registration is not open for this tour right now.</Text>
+            )}
+          </>
+        ) : null}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  container: {
-    padding: 16,
-  },
-  centered: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  tourName: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-    flex: 1,
-    marginRight: 8,
-  },
-  detailCard: {
-    marginBottom: 16,
-  },
+  safeArea: { flex: 1, backgroundColor: COLORS.background },
+  content: { padding: 16, paddingBottom: 30 },
+  error: { color: COLORS.danger, fontSize: 14, marginBottom: 12 },
+  tourName: { color: COLORS.textPrimary, fontSize: 22, fontWeight: '700', marginBottom: 16 },
+  card: { marginBottom: 16 },
   detailRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -195,52 +120,18 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: COLORS.borderLight,
   },
-  detailLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: COLORS.textSecondary,
-  },
-  detailValue: {
-    fontSize: 14,
-    color: COLORS.textPrimary,
-    flex: 1,
-    textAlign: 'right',
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-    marginBottom: 8,
-  },
-  descriptionText: {
-    fontSize: 14,
-    color: COLORS.textSecondary,
-    lineHeight: 20,
-  },
-  enrolledBanner: {
-    backgroundColor: COLORS.success,
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 16,
+  detailLabel: { color: COLORS.textSecondary, fontSize: 14, fontWeight: '600' },
+  detailValue: { color: COLORS.textPrimary, fontSize: 14, flex: 1, textAlign: 'right' },
+  sectionTitle: { color: COLORS.textPrimary, fontSize: 16, fontWeight: '700', marginBottom: 8 },
+  body: { color: COLORS.textSecondary, fontSize: 14, lineHeight: 20 },
+  statusRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
   },
-  enrolledText: {
-    color: COLORS.white,
-    fontWeight: '600',
-    fontSize: 14,
-  },
-  closedText: {
-    fontSize: 14,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-    marginTop: 8,
-  },
-  errorText: {
-    fontSize: 16,
-    color: COLORS.danger,
-    textAlign: 'center',
-    marginBottom: 16,
-  },
+  closed: { color: COLORS.textSecondary, fontSize: 14, textAlign: 'center', marginTop: 8 },
 });
 
 export default TourDetailsScreen;

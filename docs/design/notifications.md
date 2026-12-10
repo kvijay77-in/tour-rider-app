@@ -1,6 +1,6 @@
 # Notifications design
 
-_Last updated: 2026-09-29_
+_Last updated: 2026-12-10_
 
 `NotificationProvider` is the source for the inbox, unread badge and latest Home items; `useNotifications` exposes it to `NotificationBell`, `HomeScreen` and `NotificationsScreen`. The service reads notifications and unread counts through the shared authenticated client and marks all as read. If notification endpoints are unavailable (404/501), the context hides the badge without a noisy error.
 
@@ -16,3 +16,15 @@ flowchart LR
     Device["Device permission"] --> Push["pushService device registration"]
     Push --> Backend
 ```
+
+## Routing
+
+`navigateForNotificationTarget` handles inbox taps and push responses. `tourId` comes from the target params, else from the notification.
+
+| Target screen | Opens |
+|---|---|
+| `PROFILE` | View Profile |
+| `TOUR` | Tour |
+| `RIDE_DETAILS` (`rideId`) | Ride details |
+| `TourRegistration`, and `RiderTours` from older rules | Join a Tour → My registration, with the tour list underneath |
+| Anything else, or required params missing | Inbox for push responses; no navigation from the inbox itself |

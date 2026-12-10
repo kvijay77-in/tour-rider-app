@@ -6,6 +6,7 @@
 import { ApiError, apiClient } from './apiClient';
 import { logger } from '../../utils/logger';
 import type { ApiResponse, PaginatedResponse } from '../../types/api';
+import type { RegistrationOpenTour } from '../../types/registration';
 import type { Tour, TourParticipation, TourRider } from '../../types/tour';
 
 const TAG = 'TourApi';
@@ -53,6 +54,26 @@ export async function getActiveTours(): Promise<Tour[]> {
     }
     throw error;
   }
+}
+
+/**
+ * Get the tours currently open for registration. Throws on failure.
+ */
+export async function getRegistrationOpenTours(): Promise<RegistrationOpenTour[]> {
+  logger.debug(TAG, 'Fetching tours open for registration');
+  const response = await apiClient.get<{ tours?: RegistrationOpenTour[]; count?: number }>(
+    '/v1/tours/registration-open',
+  );
+
+  if (!response.success) {
+    throw new ApiError(
+      response.error?.message ?? 'Tours open for registration could not be loaded.',
+      0,
+      response.error?.code,
+    );
+  }
+
+  return Array.isArray(response.data?.tours) ? response.data.tours : [];
 }
 
 /**

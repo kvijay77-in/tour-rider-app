@@ -1,6 +1,6 @@
 # Development guide
 
-_Last updated: 2026-09-30_
+_Last updated: 2026-12-10_
 
 ## Get started
 
@@ -29,12 +29,12 @@ tour-rider-app/
 │   └── misc/                historical material
 ├── tools/                   operator scripts (backend-config.mjs: EAS sync from SSM)
 ├── src/
-│   ├── components/          checkin, common, home, profile, tour
+│   ├── components/          checkin, common, events, home, profile, tour
 │   ├── config/              Amplify, subscription, app variant and reviewer routing
 │   ├── constants/           colors and ride stages
 │   ├── context/             Auth, Rider, Tour, Notification providers
 │   ├── hooks/               provider access hooks
-│   ├── navigation/          root, auth, drawer, tour stack; legacy MainNavigator
+│   ├── navigation/          root, auth, drawer, tour, events and registration stacks; legacy MainNavigator
 │   ├── profile-schema/      dynamic form definitions, binding and validation
 │   ├── screens/             auth, checkin, home, notifications, profile, tour, training
 │   ├── services/            API, push and limited local caches

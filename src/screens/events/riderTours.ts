@@ -38,7 +38,10 @@ export async function loadRiderTours(
   if (activeTour && !tourById.has(activeTour.tourId)) tourById.set(activeTour.tourId, activeTour);
 
   const riderIdByTour = new Map<string, string>();
-  for (const p of participationResponse.data?.items ?? []) riderIdByTour.set(p.tourId, p.riderId);
+  // Applicants without a Rider ID yet are not tour riders.
+  for (const p of participationResponse.data?.items ?? []) {
+    if (p.riderId) riderIdByTour.set(p.tourId, p.riderId);
+  }
   if (enrollment && activeTour && !riderIdByTour.has(activeTour.tourId)) {
     riderIdByTour.set(activeTour.tourId, enrollment.riderId);
   }
@@ -52,7 +55,7 @@ export async function loadRiderTours(
 }
 
 export type TourEvents = {
-  /** Every event of the tour. */
+  /** Every event of the tour, except registration (APPLICANT) events. */
   all: EventDefinition[];
   /** Events with an ACTIVE occurrence. `null` when that could not be determined. */
   active: EventDefinition[] | null;
@@ -67,7 +70,8 @@ export async function loadTourEvents(tourId: string): Promise<TourEvents> {
     getEventBootstrap(tourId).catch(() => null),
   ]);
   if (!eventsResponse.success) throw new Error(eventsResponse.error?.message ?? 'Event data unavailable');
-  const events = eventsResponse.data?.items ?? [];
+  // Registration events appear only in the Join a Tour journey.
+  const events = (eventsResponse.data?.items ?? []).filter((event) => event.participantScope !== 'APPLICANT');
 
   if (!bootstrapResponse?.success) return { all: events, active: null, past: [] };
   const activeIds = new Set((bootstrapResponse.data?.activeOccurrences ?? []).map((o) => o.eventId));

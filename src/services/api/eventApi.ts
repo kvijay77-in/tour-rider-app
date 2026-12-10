@@ -57,14 +57,15 @@ export async function getEventBootstrap(tourId: string): Promise<ApiResponse<Eve
   return apiClient.get<EventBootstrap>(`/v1/tours/${encode(tourId)}/events/bootstrap`);
 }
 
+/** `participantId` is the Rider ID, or the pre-registration ID for APPLICANT events. */
 export async function getRiderEventProgress(
   tourId: string,
-  riderId: string,
+  participantId: string,
   eventId?: string,
 ): Promise<ApiResponse<RiderEventProgress>> {
-  logger.debug(TAG, `Fetching event progress for rider ${riderId} in tour ${tourId}`);
+  logger.debug(TAG, `Fetching event progress for ${participantId} in tour ${tourId}`);
   return apiClient.get<RiderEventProgress>(
-    `/v1/tours/${encode(tourId)}/riders/${encode(riderId)}/events/progress`,
+    `/v1/tours/${encode(tourId)}/riders/${encode(participantId)}/events/progress`,
     eventId ? { params: { eventId } } : undefined,
   );
 }

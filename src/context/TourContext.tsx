@@ -143,7 +143,7 @@ async function loadRegisteredTourIds(profileId: string): Promise<string[]> {
     const response = await getProfileTourParticipations(profileId);
     if (!response.success) return [];
     return (response.data?.items ?? [])
-      .filter((participation) => ENROLLED_STATUSES.includes(participation.status))
+      .filter((participation) => (ENROLLED_STATUSES as string[]).includes(participation.status))
       .map((participation) => participation.tourId);
   } catch {
     logger.debug(TAG, 'Tour participations unavailable — picker shows no registration labels');

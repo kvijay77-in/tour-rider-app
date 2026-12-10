@@ -3,6 +3,8 @@
  * Aligned with tour-data-api backend data model.
  */
 
+import type { ApplicantStatus, IdSequenceConfig } from './registration';
+
 /**
  * Tour status values
  */
@@ -59,6 +61,12 @@ export interface Tour {
   /** Whether registration is open */
   registrationOpen?: boolean;
 
+  /** Event used for tour registration */
+  registrationEventId?: string;
+
+  /** ID formats, present once the tour has issued its first ID */
+  idSequenceConfig?: IdSequenceConfig;
+
   /** Created timestamp */
   createdAt: string;
 
@@ -98,18 +106,15 @@ export interface TourRider {
   updatedAt?: string;
 }
 
-export interface TourParticipation extends TourRider {
-  tourId: string;
-}
-
 /**
- * Tour registration request
+ * One row of `GET /v1/profile/{profileId}/tours`. Applicants have a
+ * `preRegistrationId` and no `riderId` until a Rider ID is allocated.
  */
-export interface TourRegistrationRequest {
-  profileId: string;
-  experienceLevel: 'Beginner' | 'Intermediate' | 'Advanced';
-  medicalConditions?: string;
-  specialRequirements?: string;
+export interface TourParticipation extends Omit<TourRider, 'riderId' | 'status'> {
+  tourId: string;
+  riderId?: string;
+  preRegistrationId?: string;
+  status: TourRiderStatus | ApplicantStatus;
 }
 
 /**

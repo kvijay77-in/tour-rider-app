@@ -1,0 +1,286 @@
+/**
+ * The rider's application for a tour: status, IDs and the registration
+ * activities with the actions the backend currently permits.
+ */
+
+import React, { useState } from 'react';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+
+import { COLORS } from '../../constants';
+import { Button } from '../../components/common/Button';
+import { Card } from '../../components/common/Card';
+import { LoadingSpinner } from '../../components/common/LoadingSpinner';
+import { StatusBadge } from '../../components/common/StatusBadge';
+import { ActivityInputForm } from '../../components/events/ActivityInputForm';
+import { submitSelfEventRecord } from '../../services/api/eventApi';
+import {
+  buildSelfRecordRequest,
+  describeInputs,
+  getActivityFormFields,
+  getInitialInputValues,
+  getParticipantIdExample,
+  getUnavailableSelections,
+  validateActivityInputs,
+} from '../../utils/activityInputs';
+import type { ActivityInputValues } from '../../utils/activityInputs';
+import { formatEventDateRange } from '../../utils/eventPresentation';
+import { logger } from '../../utils/logger';
+import {
+  buildRegistrationTimeline,
+  getApplicantStatusPresentation,
+  getTimelineStatePresentation,
+} from '../../utils/registrationPresentation';
+import type { TimelineItem } from '../../utils/registrationPresentation';
+import { registrationErrorMessage, requireData, useRegistrationContext } from './registrationData';
+import type { RegistrationStackParamList } from '../../types/navigation';
+
+const TAG = 'MyRegistrationScreen';
+
+type Props = NativeStackScreenProps<RegistrationStackParamList, 'MyRegistration'>;
+
+type ActivityCardProps = {
+  item: TimelineItem;
+  participantId: string;
+  participantIdExample: string;
+  busy: boolean;
+  onSubmit: (item: TimelineItem, payload: ActivityInputValues) => Promise<boolean>;
+};
+
+function ActivityCard({ item, participantId, participantIdExample, busy, onSubmit }: ActivityCardProps) {
+  const [values, setValues] = useState<ActivityInputValues | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const { activity, action, submitted, enabledInputOptions } = item;
+  const fields = getActivityFormFields(activity);
+  const state = getTimelineStatePresentation(item.state);
+  const dates = formatEventDateRange(item.opensOn, item.closesOn);
+  const submittedLines = describeInputs(fields, submitted?.inputs);
+  const dropped = values ? getUnavailableSelections(fields, submitted?.inputs, enabledInputOptions) : [];
+
+  const openForm = () => {
+    setErrors({});
+    setFormError(null);
+    setValues(getInitialInputValues(fields, submitted?.inputs, enabledInputOptions));
+  };
+
+  const submitForm = async () => {
+    if (!values) return;
+    const result = validateActivityInputs(fields, values, {
+      enabled: enabledInputOptions,
+      ownParticipantId: participantId,
+      requireValue: activity.effect === 'CAPTURE_INPUT',
+    });
+    setErrors(result.errors);
+    setFormError(result.formError && submitted
+      ? `${result.formError} To remove an earlier choice, contact the organizers.`
+      : result.formError ?? null);
+    if (result.valid && await onSubmit(item, result.payload)) setValues(null);
+  };
+
+  const actionTitle = action === 'withdraw'
+    ? 'Withdraw'
+    : action === 'complete' ? 'Mark complete' : submitted ? 'Update' : 'Choose';
+
+  return (
+    <Card style={styles.card}>
+      <View style={styles.row}>
+        <Text style={styles.activityName}>{activity.name}</Text>
+        <StatusBadge status={state.label} color={state.color} />
+      </View>
+      {dates ? <Text style={styles.meta}>{dates}</Text> : null}
+      {activity.notes ? <Text style={styles.meta}>{activity.notes}</Text> : null}
+      {item.staffHandled ? <Text style={styles.meta}>Handled by the organizers.</Text> : null}
+      {submittedLines.map((line) => <Text key={line} style={styles.submitted}>{line}</Text>)}
+
+      {action && values ? (
+        <View style={styles.form}>
+          <ActivityInputForm
+            fields={fields}
+            values={values}
+            errors={errors}
+            enabledOptions={enabledInputOptions}
+            participantIdExample={participantIdExample}
+            disabled={busy}
+            onChange={(key, value) => setValues((current) => ({ ...current, [key]: value }))}
+          />
+          {dropped.length > 0 ? (
+            <Text style={styles.meta}>
+              No longer available and removed if you submit: {dropped.join(', ')}.
+            </Text>
+          ) : null}
+          {formError ? <Text accessibilityRole="alert" style={styles.error}>{formError}</Text> : null}
+          <View style={styles.buttons}>
+            <Button
+              title={action === 'withdraw' ? 'Withdraw' : 'Submit'}
+              variant={action === 'withdraw' ? 'danger' : 'primary'}
+              onPress={() => void submitForm()}
+              disabled={busy}
+            />
+            <Button title="Close" variant="secondary" onPress={() => setValues(null)} disabled={busy} />
+          </View>
+        </View>
+      ) : action ? (
+        <View style={styles.form}>
+          <Button
+            title={actionTitle}
+            variant={action === 'withdraw' ? 'danger' : 'primary'}
+            onPress={fields.length > 0 ? openForm : () => void onSubmit(item, {})}
+            disabled={busy}
+          />
+        </View>
+      ) : null}
+    </Card>
+  );
+}
+
+export function MyRegistrationScreen({ route, navigation }: Props) {
+  const { tourId } = route.params;
+  const { data, loading, refreshing, error, refresh, reload } = useRegistrationContext(tourId);
+  const [busy, setBusy] = useState(false);
+
+  /** Records the activity, then refreshes. Resolves to whether it was recorded. */
+  const record = async (item: TimelineItem, payload: ActivityInputValues): Promise<boolean> => {
+    if (!data?.event || !data.occurrence) return false;
+    const { eventId } = data.event;
+    const { occurrenceId } = data.occurrence;
+    setBusy(true);
+    try {
+      requireData(await submitSelfEventRecord(
+        tourId,
+        eventId,
+        occurrenceId,
+        buildSelfRecordRequest(item.activity.activityId, payload),
+      ));
+      await reload();
+      return true;
+    } catch (actionError) {
+      logger.warn(TAG, `Activity ${item.activity.activityId} failed for tour ${tourId}`, actionError);
+      Alert.alert('Registration', registrationErrorMessage(
+        actionError,
+        'The change could not be saved. Check your connection and try again.',
+      ));
+      await reload();
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submit = (item: TimelineItem, payload: ActivityInputValues): Promise<boolean> => {
+    if (item.action !== 'withdraw') return record(item, payload);
+    return new Promise((resolve) => {
+      Alert.alert(
+        'Withdraw from this tour?',
+        'This cannot be undone. You will not be able to pre-register for this tour again.',
+        [
+          { text: 'Keep registration', style: 'cancel', onPress: () => resolve(false) },
+          { text: 'Withdraw', style: 'destructive', onPress: () => void record(item, payload).then(resolve) },
+        ],
+        { cancelable: true, onDismiss: () => resolve(false) },
+      );
+    });
+  };
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <LoadingSpinner message="Loading your registration..." />
+      </SafeAreaView>
+    );
+  }
+
+  const application = data?.application;
+  const badge = application
+    ? getApplicantStatusPresentation(application.status, application.statusLabel)
+    : null;
+  const timeline = data?.event && application
+    ? buildRegistrationTimeline({
+      event: data.event,
+      occurrence: data.occurrence,
+      records: data.records,
+      application,
+    })
+    : [];
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['left', 'right', 'bottom']}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+        >
+          {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+          {data ? <Text style={styles.title}>{data.tour.name}</Text> : null}
+
+          {data && !application ? (
+            <>
+              <Text style={styles.meta}>You have not pre-registered for this tour.</Text>
+              <View style={styles.form}>
+                <Button
+                  title="View tour"
+                  onPress={() => navigation.navigate('RegistrationTourDetails', { tourId })}
+                />
+              </View>
+            </>
+          ) : null}
+
+          {data && application && badge ? (
+            <>
+              <Card style={styles.card}>
+                <StatusBadge status={badge.label} color={badge.color} />
+                <Text style={styles.idLine}>Pre-registration ID: {application.preRegistrationId}</Text>
+                {application.riderId ? (
+                  <>
+                    <Text style={styles.idLine}>Rider ID: {application.riderId}</Text>
+                    <Text style={styles.meta}>This tour appears in the app once it starts.</Text>
+                  </>
+                ) : null}
+              </Card>
+              {timeline.map((item) => (
+                <ActivityCard
+                  key={item.activity.activityId}
+                  item={item}
+                  participantId={application.preRegistrationId}
+                  participantIdExample={getParticipantIdExample(data.tour.idSequenceConfig?.PRE_REGISTRATION)}
+                  busy={busy}
+                  onSubmit={submit}
+                />
+              ))}
+            </>
+          ) : null}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: COLORS.background },
+  flex: { flex: 1 },
+  content: { padding: 16, paddingBottom: 30 },
+  title: { color: COLORS.textPrimary, fontSize: 22, fontWeight: '700', marginBottom: 12 },
+  card: { marginBottom: 12 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  activityName: { color: COLORS.textPrimary, fontSize: 15, fontWeight: '700', flex: 1 },
+  idLine: { color: COLORS.textPrimary, fontSize: 16, fontWeight: '600', marginTop: 8 },
+  meta: { color: COLORS.textSecondary, fontSize: 13, marginTop: 4 },
+  submitted: { color: COLORS.textPrimary, fontSize: 14, marginTop: 6 },
+  form: { marginTop: 12 },
+  buttons: { gap: 8 },
+  error: { color: COLORS.danger, fontSize: 14, marginBottom: 8 },
+});
+
+export default MyRegistrationScreen;
