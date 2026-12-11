@@ -11,9 +11,13 @@ import type { ApplicantStatus, IdSequenceConfig } from './registration';
 export enum TourStatus {
   PLANNING = 'PLANNING',
   PROVISIONING = 'PROVISIONING',
+  /** Open for registration; the only status that accepts registration activities. */
+  OPEN = 'OPEN',
   ACTIVE = 'ACTIVE',
   COMPLETED = 'COMPLETED',
   ARCHIVED = 'ARCHIVED',
+  /** Visible to administrators only, until archived. */
+  CANCELLED = 'CANCELLED',
 }
 
 /**

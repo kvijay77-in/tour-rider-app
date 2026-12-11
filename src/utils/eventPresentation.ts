@@ -87,6 +87,7 @@ const EVENT_ERROR_MESSAGES: Record<string, string> = {
   OPT_OUT_NOT_ALLOWED: 'Opting out is not available for this activity.',
   ACTIVITY_WINDOW_CLOSED: 'This activity is not open today.',
   TOUR_NOT_IN_REGISTRATION: 'This tour is not accepting registration activities.',
+  TOUR_UNAVAILABLE: 'This tour is currently unavailable. Contact the organizers.',
   ALREADY_APPLIED: 'You have already pre-registered for this tour.',
   PROFILE_NOT_FOUND: 'Your rider profile was not found. Complete your profile and try again.',
   RIDER_NOT_IN_TOUR: 'Your sign-in is not linked to a rider profile.',

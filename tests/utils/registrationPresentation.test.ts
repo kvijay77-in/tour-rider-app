@@ -11,6 +11,7 @@ import type {
   EventBootstrapOccurrence,
   EventDefinition,
 } from '../../src/types/event';
+import { TourStatus } from '../../src/types/tour';
 import type { MyApplication } from '../../src/types/registration';
 
 const activities: EventActivity[] = [
@@ -74,6 +75,7 @@ describe('buildRegistrationTimeline', () => {
     permissions: EventBootstrapActivityPermission[],
     extra: Partial<Parameters<typeof buildRegistrationTimeline>[0]> = {},
   ) => buildRegistrationTimeline({
+    tourStatus: TourStatus.OPEN,
     event, application, records: [], occurrence: occurrence(permissions), today, ...extra,
   });
 
@@ -107,6 +109,7 @@ describe('buildRegistrationTimeline', () => {
 
   it('offers nothing while the occurrence is only planned or gone', () => {
     const planned = buildRegistrationTimeline({
+      tourStatus: TourStatus.OPEN,
       event,
       application,
       records: [],
@@ -115,8 +118,20 @@ describe('buildRegistrationTimeline', () => {
     });
     expect(planned[2]).toMatchObject({ state: 'upcoming', action: null });
 
-    const gone = buildRegistrationTimeline({ event, application, records: [], occurrence: null, today });
+    const gone = buildRegistrationTimeline({
+      tourStatus: TourStatus.OPEN, event, application, records: [], occurrence: null, today,
+    });
     expect(gone[2]).toMatchObject({ state: 'closed', action: null });
+  });
+
+  it('offers nothing once the tour is no longer OPEN, keeping what was done', () => {
+    const result = items([permission('FEE'), permission('ADD'), permission('OUT')], {
+      tourStatus: TourStatus.ACTIVE,
+    });
+
+    expect(result.map((item) => item.action)).toEqual([null, null, null, null]);
+    expect(result.map((item) => item.state)).toEqual(['done', 'closed', 'closed', 'closed']);
+    expect(result[1]?.staffHandled).toBe(false);
   });
 
   it('lets captured inputs be resubmitted but not withdraw twice', () => {
@@ -131,13 +146,20 @@ describe('buildRegistrationTimeline', () => {
 });
 
 it('allows pre-registration only when the entry activity is eligible, open and self-service', () => {
-  expect(canPreRegister(event, occurrence([permission('PRE')]))).toBe(true);
-  expect(canPreRegister(event, occurrence([permission('PRE', { eligible: false })]))).toBe(false);
-  expect(canPreRegister(event, occurrence([permission('PRE', { windowOpen: false })]))).toBe(false);
-  expect(canPreRegister(event, occurrence([permission('PRE', { selfServiceAllowed: false })]))).toBe(false);
-  expect(canPreRegister(event, occurrence([permission('PRE')], { status: 'PLANNED' }))).toBe(false);
-  expect(canPreRegister(event, null)).toBe(false);
+  expect(canPreRegister(TourStatus.OPEN, event, occurrence([permission('PRE')]))).toBe(true);
+  expect(canPreRegister(TourStatus.OPEN, event, occurrence([permission('PRE', { eligible: false })]))).toBe(false);
+  expect(canPreRegister(TourStatus.OPEN, event, occurrence([permission('PRE', { windowOpen: false })]))).toBe(false);
+  expect(canPreRegister(TourStatus.OPEN, event, occurrence([permission('PRE', { selfServiceAllowed: false })]))).toBe(false);
+  expect(canPreRegister(TourStatus.OPEN, event, occurrence([permission('PRE')], { status: 'PLANNED' }))).toBe(false);
+  expect(canPreRegister(TourStatus.OPEN, event, null)).toBe(false);
 });
+
+it.each(Object.values(TourStatus).filter((status) => status !== TourStatus.OPEN))(
+  'does not allow pre-registration on a %s tour',
+  (status) => {
+    expect(canPreRegister(status, event, occurrence([permission('PRE')]))).toBe(false);
+  },
+);
 
 it('selects the preferred registration event and its active occurrence', () => {
   const other = { ...event, eventId: 'EVT-OTHER' };

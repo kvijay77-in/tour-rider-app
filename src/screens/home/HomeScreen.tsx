@@ -1,5 +1,6 @@
 /**
  * Home screen with profile summary, today's ride and events, quick navigation cards, and latest notifications.
+ * For a tour context that is open for registration (OPEN), a pre-registration card replaces the tour cards.
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -13,6 +14,7 @@ import { Card } from '../../components/common/Card';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { ProfileSummaryCard } from '../../components/home/ProfileSummaryCard';
 import { HomeSectionCard } from '../../components/home/HomeSectionCard';
+import { PreRegistrationCard } from '../../components/home/PreRegistrationCard';
 import { SelfCheckInPanel } from '../../components/checkin/SelfCheckInPanel';
 import { EventRow } from '../../components/events/EventRow';
 import { RideCard, isFutureRide, isTodayRide } from '../../components/tour/RideCard';
@@ -24,6 +26,7 @@ import { useTourArtifactImages } from '../../hooks/useTourArtifactImages';
 import { loadRiderTours, loadTourEvents } from '../events/riderTours';
 import { getRelativeTime } from '../../utils/dateFormatter';
 import { logger } from '../../utils/logger';
+import { isUpcomingTour } from '../../utils/tourStatus';
 import type { EventDefinition } from '../../types/event';
 
 const TAG = 'HomeScreen';
@@ -48,8 +51,17 @@ export function HomeScreen({ navigation, route }: Props) {
   const { profile, isLoading } = useRider();
   const { latestItems } = useNotifications();
   const { user } = useAuth();
-  const { activeTour, activeRides, enrollment, loadActiveTour } = useTour();
-  const tourImages = useTourArtifactImages(activeTour?.tourId);
+  const {
+    activeTour,
+    activeRides,
+    enrollment,
+    application,
+    loadActiveTour,
+    refreshApplication,
+  } = useTour();
+  const isOpenTour = Boolean(activeTour && isUpcomingTour(activeTour));
+  // The tour images belong to the tour cards, which an open tour does not show.
+  const tourImages = useTourArtifactImages(isOpenTour ? undefined : activeTour?.tourId);
 
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [todaysEvents, setTodaysEvents] = useState<EventDefinition[]>([]);
@@ -63,7 +75,8 @@ export function HomeScreen({ navigation, route }: Props) {
 
   const loadTodaysEvents = useCallback(async () => {
     const requestId = ++eventsRequestIdRef.current;
-    if (!profileId || !activeTour) {
+    // An open tour has not started: no today's ride or events.
+    if (!profileId || !activeTour || isOpenTour) {
       setRiderId(null);
       setTodaysEvents([]);
       return;
@@ -88,11 +101,16 @@ export function HomeScreen({ navigation, route }: Props) {
       logger.debug(TAG, `Unable to load events for tour ${activeTour.tourId}`, loadError);
       setTodaysEvents([]);
     }
-  }, [activeTour, enrollment, profileId]);
+  }, [activeTour, enrollment, isOpenTour, profileId]);
 
   useFocusEffect(useCallback(() => {
     void loadTodaysEvents();
   }, [loadTodaysEvents]));
+
+  // Pre-registering happens in Join a Tour; show the latest status on return.
+  useFocusEffect(useCallback(() => {
+    if (isOpenTour) void refreshApplication();
+  }, [isOpenTour, refreshApplication]));
 
   const onRefresh = useCallback(async () => {
     setIsRefreshing(true);
@@ -144,7 +162,25 @@ export function HomeScreen({ navigation, route }: Props) {
           />
         </View>
 
-        {todaysRide && activeTour ? (
+        {activeTour && isOpenTour ? (
+          <PreRegistrationCard
+            tour={activeTour}
+            application={application}
+            onViewRegistration={() => navigation.navigate('JoinTour', {
+              screen: 'MyRegistration',
+              params: { tourId: activeTour.tourId },
+              // Keep the tour list underneath, so Back works.
+              initial: false,
+            })}
+            onViewTour={() => navigation.navigate('JoinTour', {
+              screen: 'RegistrationTourDetails',
+              params: { tourId: activeTour.tourId },
+              initial: false,
+            })}
+          />
+        ) : null}
+
+        {todaysRide && activeTour && !isOpenTour ? (
           <View style={styles.todaySection}>
             <Text style={styles.todayTitle}>Today's Ride</Text>
             <RideCard
@@ -184,28 +220,30 @@ export function HomeScreen({ navigation, route }: Props) {
           </View>
         ) : null}
 
-        <View style={styles.rowTwo}>
-          <HomeSectionCard
-            title="Training Challenge"
-            subtitle="Track your prep journey"
-            imageSource={tourImages.sources['training-challenge']}
-            onImageError={() => void tourImages.onImageError('training-challenge')}
-            imageError={tourImages.errors['training-challenge'] ?? tourImages.error}
-            onRetry={() => void tourImages.refresh()}
-            onPress={() => navigation.navigate('TrainingChallenge')}
-          />
-          <HomeSectionCard
-            title="Tour"
-            subtitle={activeTour?.name}
-            imageSource={tourImages.sources['ride-plan']}
-            onImageError={() => void tourImages.onImageError('ride-plan')}
-            imageError={tourImages.errors['ride-plan'] ?? tourImages.error}
-            onRetry={() => void tourImages.refresh()}
-            onPress={() => navigation.navigate('Tour')}
-          />
-        </View>
+        {!isOpenTour ? (
+          <View style={styles.rowTwo}>
+            <HomeSectionCard
+              title="Training Challenge"
+              subtitle="Track your prep journey"
+              imageSource={tourImages.sources['training-challenge']}
+              onImageError={() => void tourImages.onImageError('training-challenge')}
+              imageError={tourImages.errors['training-challenge'] ?? tourImages.error}
+              onRetry={() => void tourImages.refresh()}
+              onPress={() => navigation.navigate('TrainingChallenge')}
+            />
+            <HomeSectionCard
+              title="Tour"
+              subtitle={activeTour?.name}
+              imageSource={tourImages.sources['ride-plan']}
+              onImageError={() => void tourImages.onImageError('ride-plan')}
+              imageError={tourImages.errors['ride-plan'] ?? tourImages.error}
+              onRetry={() => void tourImages.refresh()}
+              onPress={() => navigation.navigate('Tour')}
+            />
+          </View>
+        ) : null}
 
-        <SelfCheckInPanel />
+        {!isOpenTour ? <SelfCheckInPanel /> : null}
 
         <View style={styles.rowThree}>
           <Card style={styles.newsCard}>

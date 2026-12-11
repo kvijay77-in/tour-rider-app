@@ -44,13 +44,26 @@ export function registrationErrorMessage(error: unknown, fallback: string): stri
     : fallback;
 }
 
+/** App-side code: the backend hides some tours from riders and answers 404. */
+const TOUR_UNAVAILABLE = 'TOUR_UNAVAILABLE';
+
+async function loadTour(tourId: string): Promise<Tour> {
+  try {
+    return requireData(await getTourDetails(tourId));
+  } catch (error) {
+    if (error instanceof ApiError && error.statusCode === 404) {
+      throw new ApiError('The tour is unavailable.', 404, TOUR_UNAVAILABLE);
+    }
+    throw error;
+  }
+}
+
 export async function loadRegistrationContext(tourId: string): Promise<RegistrationContext> {
-  const [tourResponse, bootstrapResponse, application] = await Promise.all([
-    getTourDetails(tourId),
+  const [tour, bootstrapResponse, application] = await Promise.all([
+    loadTour(tourId),
     getEventBootstrap(tourId),
     getMyApplication(tourId),
   ]);
-  const tour = requireData(tourResponse);
   const bootstrap = requireData(bootstrapResponse);
   const appliedEventId = application?.statusHistory?.find((entry) => entry.eventId)?.eventId;
   const event = selectRegistrationEvent(
@@ -83,6 +96,8 @@ export function useRegistrationContext(tourId: string) {
     } catch (loadError) {
       logger.warn(TAG, `Unable to load registration for tour ${tourId}`, loadError);
       if (requestId === requestIdRef.current) {
+        // Details shown earlier no longer apply once the tour is hidden.
+        if (loadError instanceof ApiError && loadError.errorCode === TOUR_UNAVAILABLE) setData(null);
         setError(registrationErrorMessage(
           loadError,
           'Registration details could not be loaded. Check your connection and try again.',

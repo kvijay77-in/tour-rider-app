@@ -4,6 +4,7 @@
 
 import {
   getActiveTours,
+  getOpenTours,
   getRegistrationOpenTours,
   getProfileTourParticipations,
   getTours,
@@ -100,6 +101,42 @@ describe('getActiveTours', () => {
       timestamp: '',
     });
     await expect(getActiveTours()).rejects.toThrow('Bad response');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// getOpenTours
+// ---------------------------------------------------------------------------
+
+describe('getOpenTours', () => {
+  it('lists OPEN tours from GET /v1/tours?status=OPEN', async () => {
+    mockedGet.mockResolvedValueOnce({
+      success: true,
+      data: { items: [{ tourId: 'T1', status: 'OPEN' }, { tourId: 'T2', status: 'OPEN' }] },
+      timestamp: '',
+    });
+
+    const tours = await getOpenTours();
+    expect(mockedGet).toHaveBeenCalledWith('/v1/tours', { params: { status: 'OPEN' } });
+    expect(tours.map((tour) => tour.tourId)).toEqual(['T1', 'T2']);
+  });
+
+  it('accepts a { tours } payload and keeps only OPEN tours', async () => {
+    mockedGet.mockResolvedValueOnce({
+      success: true,
+      data: { tours: [{ tourId: 'T1', status: 'OPEN' }, { tourId: 'T2', status: 'ACTIVE' }] },
+      timestamp: '',
+    });
+    await expect(getOpenTours()).resolves.toEqual([{ tourId: 'T1', status: 'OPEN' }]);
+  });
+
+  it('throws when the response is not successful', async () => {
+    mockedGet.mockResolvedValueOnce({
+      success: false,
+      error: { code: 'BAD', message: 'Bad response' },
+      timestamp: '',
+    });
+    await expect(getOpenTours()).rejects.toThrow('Bad response');
   });
 });
 

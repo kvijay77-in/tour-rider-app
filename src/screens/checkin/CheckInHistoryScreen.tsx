@@ -20,6 +20,7 @@ import { StatusBadge } from '../../components/common/StatusBadge';
 import { useTour } from '../../hooks/useTour';
 import { formatDate } from '../../utils/dateFormatter';
 import { logger } from '../../utils/logger';
+import { isUpcomingTour } from '../../utils/tourStatus';
 import type { Ride } from '../../types/ride';
 import { RideStatus } from '../../types/ride';
 
@@ -77,6 +78,16 @@ export function CheckInHistoryScreen({ navigation }: {
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.centered}>
           <Text style={styles.infoText}>No active tour enrollment.</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (isUpcomingTour(activeTour)) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.centered}>
+          <Text style={styles.infoText}>This tour has not started yet. Check-in opens when it starts.</Text>
         </View>
       </SafeAreaView>
     );

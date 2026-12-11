@@ -1,8 +1,8 @@
 /**
  * Post-login tour selection.
  *
- * Shown instead of the main app while several tours are active and no tour
- * context is chosen (no session choice and no default tour). The rider cannot
+ * Shown instead of the main app while several tours are active or open for
+ * registration and no tour context is chosen (no session choice and no default tour). The rider cannot
  * leave it except by choosing a tour or signing out.
  */
 
@@ -17,21 +17,28 @@ import { useTour } from '../../hooks/useTour';
 
 export function TourSelectionScreen() {
   const { logout } = useAuth();
-  const { activeTours, defaultTourId, registeredTourIds, selectTourContext } = useTour();
+  const {
+    contextTours,
+    defaultTourId,
+    registeredTourIds,
+    applicantStatuses,
+    selectTourContext,
+  } = useTour();
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
         <Text style={styles.title}>Choose your tour</Text>
         <Text style={styles.subtitle}>
-          More than one tour is active. Choose the tour to use in the app. You can switch tours
-          later from the menu.
+          More than one tour is running or open for registration. Choose the tour to use in the
+          app. You can switch tours later from the menu.
         </Text>
 
         <TourContextPicker
-          tours={activeTours}
+          tours={contextTours}
           defaultTourId={defaultTourId}
           registeredTourIds={registeredTourIds}
+          applicantStatuses={applicantStatuses}
           confirmLabel="Continue"
           onConfirm={(tourId, setAsDefault) => selectTourContext(tourId, { setAsDefault })}
         />

@@ -95,7 +95,7 @@ export function TourDetailsScreen({ route, navigation }: Props) {
                   onPress={() => navigation.navigate('MyRegistration', { tourId })}
                 />
               </>
-            ) : canPreRegister(data.event, data.occurrence) ? (
+            ) : canPreRegister(tour.status, data.event, data.occurrence) ? (
               <Button title="Pre-register" onPress={() => navigation.navigate('PreRegister', { tourId })} />
             ) : (
               <Text style={styles.closed}>Pre-registration is not open for this tour right now.</Text>

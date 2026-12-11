@@ -21,6 +21,7 @@ import {
 } from '../../services/api/tourApi';
 import { logger } from '../../utils/logger';
 import { getApplicantStatusPresentation } from '../../utils/registrationPresentation';
+import { isCancelledTour } from '../../utils/tourStatus';
 import { registrationErrorMessage, requireData } from './registrationData';
 import type { RegistrationStackParamList } from '../../types/navigation';
 import type { RegistrationOpenTour } from '../../types/registration';
@@ -30,16 +31,19 @@ const TAG = 'TourListScreen';
 
 type Props = NativeStackScreenProps<RegistrationStackParamList, 'OpenTours'>;
 
-/** Tour names for applications; the screen still works without them. */
-async function loadTourNames(): Promise<Map<string, string>> {
+/**
+ * The tours the rider can see, by ID, for naming applications. Null when they
+ * cannot be loaded; the screen still works without them.
+ */
+async function loadVisibleTours(): Promise<Map<string, Tour> | null> {
   try {
     const payload: unknown = requireData(await getTours());
     const record = payload as { items?: Tour[]; tours?: Tour[] };
     const tours = Array.isArray(payload) ? payload as Tour[] : record.items ?? record.tours ?? [];
-    return new Map(tours.map((tour) => [tour.tourId, tour.name]));
+    return new Map(tours.map((tour) => [tour.tourId, tour]));
   } catch (error) {
     logger.debug(TAG, 'Tour names unavailable', error);
-    return new Map();
+    return null;
   }
 }
 
@@ -48,7 +52,7 @@ export function TourListScreen({ navigation }: Props) {
   const profileId = user?.profileId;
   const [openTours, setOpenTours] = useState<RegistrationOpenTour[]>([]);
   const [applications, setApplications] = useState<TourParticipation[]>([]);
-  const [tourNames, setTourNames] = useState<Map<string, string>>(new Map());
+  const [visibleTours, setVisibleTours] = useState<Map<string, Tour> | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,15 +64,15 @@ export function TourListScreen({ navigation }: Props) {
     }
     setError(null);
     try {
-      const [open, participationResponse, names] = await Promise.all([
+      const [open, participationResponse, tours] = await Promise.all([
         getRegistrationOpenTours(),
         getProfileTourParticipations(profileId),
-        loadTourNames(),
+        loadVisibleTours(),
       ]);
       const participations = requireData(participationResponse).items ?? [];
       setOpenTours(open);
       setApplications(participations.filter((item) => item.preRegistrationId));
-      setTourNames(names);
+      setVisibleTours(tours);
     } catch (loadError) {
       logger.warn(TAG, 'Unable to load tours for registration', loadError);
       setError(registrationErrorMessage(loadError, 'Unable to load tours. Pull down to try again.'));
@@ -113,22 +117,32 @@ export function TourListScreen({ navigation }: Props) {
           <>
             <Text style={styles.sectionTitle}>My registrations</Text>
             {applications.map((application) => {
-              const badge = getApplicantStatusPresentation(application.status);
-              const name = tourNames.get(application.tourId) ?? application.tourId;
+              const tour = visibleTours?.get(application.tourId);
+              // A tour missing from a loaded list is hidden from riders.
+              const unavailable = visibleTours !== null && !tour;
+              const badge = unavailable
+                ? { label: 'Unavailable', color: COLORS.gray[500] }
+                : getApplicantStatusPresentation(application.status);
+              const name = tour?.name ?? application.tourId;
+              const title = tour && isCancelledTour(tour) ? `${name} (Cancelled)` : name;
+              const card = (
+                <Card style={styles.card}>
+                  <View style={styles.row}>
+                    <Text style={styles.name}>{title}</Text>
+                    <StatusBadge status={badge.label} color={badge.color} />
+                  </View>
+                  <Text style={styles.meta}>Pre-registration ID {application.preRegistrationId}</Text>
+                </Card>
+              );
+              if (unavailable) return <View key={application.tourId}>{card}</View>;
               return (
                 <Pressable
                   key={application.tourId}
                   accessibilityRole="button"
-                  accessibilityLabel={`${name}, ${badge.label}`}
+                  accessibilityLabel={`${title}, ${badge.label}`}
                   onPress={() => navigation.navigate('MyRegistration', { tourId: application.tourId })}
                 >
-                  <Card style={styles.card}>
-                    <View style={styles.row}>
-                      <Text style={styles.name}>{name}</Text>
-                      <StatusBadge status={badge.label} color={badge.color} />
-                    </View>
-                    <Text style={styles.meta}>Pre-registration ID {application.preRegistrationId}</Text>
-                  </Card>
+                  {card}
                 </Pressable>
               );
             })}

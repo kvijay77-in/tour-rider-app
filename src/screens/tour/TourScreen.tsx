@@ -1,5 +1,5 @@
 /**
- * Active and historical tour rides list screen.
+ * Current, upcoming and past tour rides list screen.
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -25,7 +25,6 @@ import { useTour } from '../../hooks/useTour';
 import { useTourArtifactImages } from '../../hooks/useTourArtifactImages';
 import { useRider } from '../../hooks/useRider';
 import {
-  cacheHistoricalTourCatalog,
   cacheHistoricalTourRides,
   filterHistoricalTours,
   getCachedHistoricalTourRides,
@@ -33,10 +32,11 @@ import {
   getHistoricalTourCacheRecord,
   sortRidesForDisplay,
   sortToursForDisplay,
+  syncHistoricalTourCatalog,
 } from '../../services/tourHistoryStore';
 import { formatDate } from '../../utils/dateFormatter';
 import { logger } from '../../utils/logger';
-import { TourStatus } from '../../types/tour';
+import { isCancelledTour, isUpcomingTour, sortUpcomingTours } from '../../utils/tourStatus';
 import type { Ride } from '../../types/ride';
 import type { Tour, TourParticipation } from '../../types/tour';
 import type { TourStackParamList } from '../../types/navigation';
@@ -85,6 +85,7 @@ export function TourScreen({ navigation }: Props) {
   const { activeTour, activeRides, enrollment, loadActiveTour } = useTour();
   const { profile } = useRider();
   const [historicalTours, setHistoricalTours] = useState<Tour[]>([]);
+  const [upcomingTours, setUpcomingTours] = useState<Tour[]>([]);
   const [selectedTourId, setSelectedTourId] = useState<string | null>(null);
   const [rides, setRides] = useState<Ride[]>([]);
   const [isLoadingTours, setIsLoadingTours] = useState(true);
@@ -122,15 +123,19 @@ export function TourScreen({ navigation }: Props) {
     void loadParticipations();
   }, [loadParticipations]);
 
-  // Current (active) tour first, followed by past tours.
+  // Current (active) tour first, then upcoming tours, then past tours.
   const pastTours = useMemo(
     () => sortToursForDisplay(historicalTours.filter((tour) => tour.tourId !== activeTour?.tourId)),
     [activeTour?.tourId, historicalTours],
   );
 
   const availableTours = useMemo(
-    () => [...(activeTour ? [activeTour] : []), ...pastTours],
-    [activeTour, pastTours],
+    () => [
+      ...(activeTour ? [activeTour] : []),
+      ...upcomingTours.filter((tour) => tour.tourId !== activeTour?.tourId),
+      ...pastTours,
+    ],
+    [activeTour, pastTours, upcomingTours],
   );
 
   const selectedTour = useMemo(
@@ -143,9 +148,11 @@ export function TourScreen({ navigation }: Props) {
     return availableTours.map((tour) => ({
       value: tour.tourId,
       label: tour.name,
-      // No details required as name itself is good enough.
-      detail: '',
-      section: tour.tourId === activeTour?.tourId ? 'Current Tour' : 'Past Tours',
+      // The name is enough, except for a tour that never took place.
+      detail: isCancelledTour(tour) ? 'Cancelled' : '',
+      section: tour.tourId === activeTour?.tourId
+        ? 'Current Tour'
+        : isUpcomingTour(tour) ? 'Upcoming Tours' : 'Past Tours',
     }));
   }, [activeTour?.tourId, availableTours]);
 
@@ -161,7 +168,8 @@ export function TourScreen({ navigation }: Props) {
     setRides([]);
 
     try {
-      if (tour.status === TourStatus.ACTIVE) {
+      // The tour context (active or open) already holds its rides.
+      if (tour.tourId === activeTour?.tourId) {
         if (requestId !== ridesRequestIdRef.current) {
           return;
         }
@@ -215,39 +223,48 @@ export function TourScreen({ navigation }: Props) {
         setIsLoadingRides(false);
       }
     }
-  }, [activeRides]);
+  }, [activeRides, activeTour?.tourId]);
 
   const loadTourData = useCallback(async () => {
     const requestId = ++catalogRequestIdRef.current;
     const currentSelectedTourId = selectedTourIdRef.current;
 
     try {
-      let cachedHistoricalTours = await getCachedHistoricalTours();
-
-      if (!cachedHistoricalTours.length) {
+      // The server list is the source of truth; the cache covers a failed request.
+      let catalog: Tour[] | null = null;
+      try {
         const toursResponse = await getTours();
-        logger.debug(TAG, `Response status for historical tours catalog: ${toursResponse.success ? 'success' : 'failure'}`);
-        if (requestId !== catalogRequestIdRef.current) {
-          return;
-        }
-
-      const fetchedTours = extractTourItems(toursResponse.data);
-      logger.debug(TAG, `Fetched ${fetchedTours.length} historical tours from API`);
-
+        const fetchedTours = extractTourItems(toursResponse.data);
         if (toursResponse.success || fetchedTours.length > 0) {
-          cachedHistoricalTours = filterHistoricalTours(fetchedTours);
-          await cacheHistoricalTourCatalog(cachedHistoricalTours);
+          catalog = fetchedTours;
         } else {
-          logger.warn(TAG, toursResponse.error?.message ?? 'Unable to load historical tour catalog');
+          logger.warn(TAG, toursResponse.error?.message ?? 'Unable to load the tour catalog');
         }
+      } catch (catalogError) {
+        logger.warn(TAG, 'Unable to load the tour catalog');
+        logger.debug(TAG, 'Tour catalog load failure', catalogError);
+      }
+      if (requestId !== catalogRequestIdRef.current) {
+        return;
+      }
+
+      // Upcoming tours still change, so they are never cached.
+      const nextUpcomingTours = sortUpcomingTours((catalog ?? []).filter(isUpcomingTour));
+      let nextHistoricalTours: Tour[];
+      if (catalog) {
+        nextHistoricalTours = filterHistoricalTours(catalog);
+        await syncHistoricalTourCatalog(catalog);
+      } else {
+        nextHistoricalTours = await getCachedHistoricalTours();
       }
 
       if (requestId !== catalogRequestIdRef.current) {
         return;
       }
 
-      setHistoricalTours(cachedHistoricalTours);
-      logger.debug(TAG, `Loaded ${cachedHistoricalTours.length} historical tours from cache`);
+      setUpcomingTours(nextUpcomingTours);
+      setHistoricalTours(nextHistoricalTours);
+      logger.debug(TAG, `Loaded ${nextUpcomingTours.length} upcoming and ${nextHistoricalTours.length} past tours`);
 
       const nextSelectedTourId = (() => {
         if (activeTour && !previousActiveTourIdRef.current) {
@@ -258,11 +275,12 @@ export function TourScreen({ navigation }: Props) {
           return activeTour.tourId;
         }
 
-        if (currentSelectedTourId && [...cachedHistoricalTours, ...(activeTour ? [activeTour] : [])].some((tour) => tour.tourId === currentSelectedTourId)) {
+        const listedTours = [...nextUpcomingTours, ...nextHistoricalTours, ...(activeTour ? [activeTour] : [])];
+        if (currentSelectedTourId && listedTours.some((tour) => tour.tourId === currentSelectedTourId)) {
           return currentSelectedTourId;
         }
 
-        return activeTour?.tourId ?? cachedHistoricalTours[0]?.tourId ?? null;
+        return activeTour?.tourId ?? nextUpcomingTours[0]?.tourId ?? nextHistoricalTours[0]?.tourId ?? null;
       })();
 
       previousActiveTourIdRef.current = activeTour?.tourId ?? null;
@@ -270,6 +288,7 @@ export function TourScreen({ navigation }: Props) {
     } catch (err) {
       logger.warn(TAG, 'Failed to load tour data');
       logger.debug(TAG, 'Tour data load failure', err);
+      setUpcomingTours([]);
       setHistoricalTours([]);
       setSelectedTourId(null);
       setRides([]);
@@ -333,15 +352,22 @@ export function TourScreen({ navigation }: Props) {
 
   const sortedRides = useMemo(() => sortRidesForDisplay(rides), [rides]);
 
-  // Only riders who participate in the tour (have a riderId) see Check-in, and only for past/current rides.
+  // Only riders who participate in the tour (have a riderId) see Check-in, and only for past/current
+  // rides of a tour that has started (not one still open for registration).
   const selectedRiderId = selectedTour ? getParticipation(selectedTour.tourId)?.riderId : undefined;
+  const isSelectedTourOpen = Boolean(selectedTour && isUpcomingTour(selectedTour));
   const showCheckIn = useCallback(
-    (ride: Ride) => Boolean(selectedRiderId) && !isFutureRide(ride),
-    [selectedRiderId],
+    (ride: Ride) => Boolean(selectedRiderId) && !isSelectedTourOpen && !isFutureRide(ride),
+    [isSelectedTourOpen, selectedRiderId],
   );
 
   const isSelectedTourCurrent = Boolean(selectedTour && selectedTour.tourId === activeTour?.tourId);
-  const selectedTourMessage = selectedTour ? `${selectedTour.status} tour` : 'No tour selected';
+  const selectedTourHeading = isSelectedTourCurrent
+    ? 'Current Tour'
+    : selectedTour && isUpcomingTour(selectedTour) ? 'Upcoming Tour' : 'Past Tour';
+  const selectedTourMessage = !selectedTour
+    ? 'No tour selected'
+    : isCancelledTour(selectedTour) ? 'Cancelled tour' : `${selectedTour.status} tour`;
 
   if (isLoadingTours) {
     return <LoadingSpinner message="Loading tours..." />;
@@ -357,13 +383,13 @@ export function TourScreen({ navigation }: Props) {
           <Card>
             <Text style={styles.emptyTitle}>No tours available right now</Text>
             <Text style={styles.emptySubtitle}>
-              Active and historical tours will appear here once they are available.
+              Current, upcoming and past tours will appear here once they are available.
             </Text>
           </Card>
         ) : (
           <>
             <Card style={styles.headerCard}>
-              <Text style={styles.sectionTitle}>{isSelectedTourCurrent ? 'Current Tour' : 'Past Tour'}</Text>
+              <Text style={styles.sectionTitle}>{selectedTourHeading}</Text>
 
               <SearchableSelectField
                 label="Tour"

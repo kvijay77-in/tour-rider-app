@@ -44,6 +44,7 @@ import {
 import type { TimelineItem } from '../../utils/registrationPresentation';
 import { registrationErrorMessage, requireData, useRegistrationContext } from './registrationData';
 import type { RegistrationStackParamList } from '../../types/navigation';
+import { TourStatus } from '../../types/tour';
 
 const TAG = 'MyRegistrationScreen';
 
@@ -207,6 +208,7 @@ export function MyRegistrationScreen({ route, navigation }: Props) {
     : null;
   const timeline = data?.event && application
     ? buildRegistrationTimeline({
+      tourStatus: data.tour.status,
       event: data.event,
       occurrence: data.occurrence,
       records: data.records,
@@ -245,7 +247,9 @@ export function MyRegistrationScreen({ route, navigation }: Props) {
                 {application.riderId ? (
                   <>
                     <Text style={styles.idLine}>Rider ID: {application.riderId}</Text>
-                    <Text style={styles.meta}>This tour appears in the app once it starts.</Text>
+                    {data.tour.status === TourStatus.OPEN ? (
+                      <Text style={styles.meta}>Until it starts, this tour is under Upcoming Tours on the Tour screen.</Text>
+                    ) : null}
                   </>
                 ) : null}
               </Card>

@@ -7,7 +7,7 @@ import { ApiError, apiClient } from './apiClient';
 import { logger } from '../../utils/logger';
 import type { ApiResponse, PaginatedResponse } from '../../types/api';
 import type { RegistrationOpenTour } from '../../types/registration';
-import type { Tour, TourParticipation, TourRider } from '../../types/tour';
+import { TourStatus, type Tour, type TourParticipation, type TourRider } from '../../types/tour';
 
 const TAG = 'TourApi';
 
@@ -54,6 +54,31 @@ export async function getActiveTours(): Promise<Tour[]> {
     }
     throw error;
   }
+}
+
+/**
+ * Get every OPEN tour (`GET /v1/tours?status=OPEN`), whether or not the rider
+ * has applied. Throws on failure.
+ */
+export async function getOpenTours(): Promise<Tour[]> {
+  logger.debug(TAG, 'Fetching open tours');
+  const response = await getTours({ status: TourStatus.OPEN });
+  if (!response.success) {
+    throw new ApiError(
+      response.error?.message ?? 'Open tours could not be loaded.',
+      0,
+      response.error?.code,
+    );
+  }
+
+  // The tours endpoint may return an array, `{ items }` or `{ tours }`.
+  const payload: unknown = response.data;
+  const record = (payload ?? {}) as { items?: unknown; tours?: unknown };
+  const tours = Array.isArray(payload)
+    ? payload
+    : Array.isArray(record.items) ? record.items : Array.isArray(record.tours) ? record.tours : [];
+  // Never trust the filter alone: only OPEN tours may become the tour context.
+  return (tours as Tour[]).filter((tour) => tour.status === TourStatus.OPEN);
 }
 
 /**

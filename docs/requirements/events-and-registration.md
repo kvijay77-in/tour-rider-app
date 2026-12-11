@@ -1,11 +1,11 @@
 # Events and registration
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-11_
 
 ## Rider event list
 
 - Events are available from the authenticated drawer alongside Tour.
-- The app lists events for the rider's tour participations and places the active tour first.
+- The app lists events for the rider's tour participations and places the active tour first. Links to **Upcoming tours** (`OPEN`) and **Past tours** (`COMPLETED`, `ARCHIVED`) follow it.
 - Tour registration events (`participantScope = APPLICANT`) are not listed in Events or on Home; they appear only in the [Join a Tour journey](tours-and-registration.md#join-a-tour-registration). Applicants without a Rider ID are not treated as tour participants.
 - An occurrence can span several days; its card shows the date range. Outside an activity's window, as reported by the backend, the activity cannot be marked complete or opted out and the card says when it is open.
 - Each event shows its name, type, location, and whether occurrence registration is required.

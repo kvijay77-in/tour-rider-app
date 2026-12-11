@@ -1,6 +1,6 @@
 /**
- * Picks the tour context from the active tours, with an option to remember
- * the choice as the rider's default tour on this device.
+ * Picks the tour context from the active and open tours, with an option to
+ * remember the choice as the rider's default tour on this device.
  *
  * Shared by the post-login TourSelection screen and the drawer's Switch Tour
  * screen.
@@ -15,19 +15,24 @@ import { Button } from '../common/Button';
 import { StatusBadge } from '../common/StatusBadge';
 import { formatDate } from '../../utils/dateFormatter';
 import { logger } from '../../utils/logger';
+import { getApplicantStatusPresentation } from '../../utils/registrationPresentation';
+import { getTourStatusPresentation, isUpcomingTour } from '../../utils/tourStatus';
+import type { ApplicantStatus } from '../../types/registration';
 import type { Tour } from '../../types/tour';
 
 const TAG = 'TourContextPicker';
 
 export interface TourContextPickerProps {
-  /** The active tours to choose from */
+  /** The active and open tours to choose from */
   tours: Tour[];
   /** The current tour context, preselected */
   currentTourId?: string | null;
   /** The rider's default tour on this device */
   defaultTourId: string | null;
-  /** Active tours the rider is registered for */
+  /** Tours the rider is registered for */
   registeredTourIds: string[];
+  /** Pre-registration status by tour, for applications without a Rider ID yet */
+  applicantStatuses?: Record<string, ApplicantStatus>;
   /** Label of the confirm button */
   confirmLabel: string;
   /** Called with the chosen tour; may reject to show an error */
@@ -39,6 +44,7 @@ export function TourContextPicker({
   currentTourId = null,
   defaultTourId,
   registeredTourIds,
+  applicantStatuses = {},
   confirmLabel,
   onConfirm,
 }: TourContextPickerProps) {
@@ -75,6 +81,11 @@ export function TourContextPicker({
       <ScrollView contentContainerStyle={styles.list} accessibilityRole="radiogroup">
         {tours.map((tour) => {
           const selected = tour.tourId === selectedTourId;
+          const openStatus = isUpcomingTour(tour) ? getTourStatusPresentation(tour.status) : null;
+          const applicantStatus = applicantStatuses[tour.tourId];
+          const applicationBadge = applicantStatus && !registeredTourIds.includes(tour.tourId)
+            ? getApplicantStatusPresentation(applicantStatus)
+            : null;
           return (
             <Pressable
               key={tour.tourId}
@@ -97,6 +108,9 @@ export function TourContextPicker({
                   {formatDate(tour.startDate)} – {formatDate(tour.endDate)}
                 </Text>
                 <View style={styles.badges}>
+                  {openStatus ? (
+                    <StatusBadge status={openStatus.label} color={openStatus.color} />
+                  ) : null}
                   {tour.tourId === currentTourId ? (
                     <StatusBadge status="Current" color={COLORS.primary} />
                   ) : null}
@@ -105,6 +119,9 @@ export function TourContextPicker({
                   ) : null}
                   {registeredTourIds.includes(tour.tourId) ? (
                     <StatusBadge status="Registered" color={COLORS.success} />
+                  ) : null}
+                  {applicationBadge ? (
+                    <StatusBadge status={applicationBadge.label} color={applicationBadge.color} />
                   ) : null}
                 </View>
               </View>
@@ -127,10 +144,11 @@ export function TourContextPicker({
             size={22}
             color={setAsDefault ? COLORS.primary : COLORS.gray[500]}
           />
-          <Text style={styles.defaultLabel}>Set as my default tour</Text>
+          <Text style={styles.defaultLabel}>Remember my selection</Text>
         </Pressable>
         <Text style={styles.hint}>
-          Your default tour opens automatically when you sign in on this device.
+          The remembered tour is marked Default and opens automatically when you sign in on this
+          device.
         </Text>
 
         {error ? <Text style={styles.error}>{error}</Text> : null}

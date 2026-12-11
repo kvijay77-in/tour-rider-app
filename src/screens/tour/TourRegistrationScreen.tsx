@@ -118,7 +118,7 @@ export function TourRegistrationScreen({ route, navigation }: Props) {
                 Pre-registering tells the organizers that you want to take part. It is not a guaranteed
                 place: the organizers confirm participation after reviewing registrations.
               </Text>
-              {canPreRegister(data.event, data.occurrence) ? (
+              {canPreRegister(data.tour.status, data.event, data.occurrence) ? (
                 <>
                   <ActivityInputForm
                     fields={fields}

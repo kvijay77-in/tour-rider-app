@@ -63,6 +63,17 @@ export type TourEvents = {
   past: EventDefinition[];
 };
 
+/**
+ * The registration (APPLICANT) events of a tour open for registration, from
+ * the caller-aware bootstrap, which serves them to riders without a Rider ID.
+ * Throws when they cannot be loaded.
+ */
+export async function loadRegistrationEvents(tourId: string): Promise<EventDefinition[]> {
+  const response = await getEventBootstrap(tourId);
+  if (!response.success) throw new Error(response.error?.message ?? 'Registration events unavailable');
+  return (response.data?.events ?? []).filter((event) => event.participantScope === 'APPLICANT');
+}
+
 /** Splits a tour's events into active and historical ones. Throws when events cannot be loaded. */
 export async function loadTourEvents(tourId: string): Promise<TourEvents> {
   const [eventsResponse, bootstrapResponse] = await Promise.all([

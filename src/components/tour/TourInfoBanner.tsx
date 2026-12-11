@@ -7,8 +7,8 @@ import { View, Text, StyleSheet } from 'react-native';
 
 import { COLORS } from '../../constants';
 import { StatusBadge } from '../common/StatusBadge';
+import { getTourStatusPresentation } from '../../utils/tourStatus';
 import type { Tour } from '../../types';
-import { TourStatus } from '../../types';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -24,18 +24,6 @@ export interface TourInfoBannerProps {
 }
 
 // ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-const STATUS_COLOR_MAP: Record<TourStatus, string> = {
-  [TourStatus.PLANNING]: COLORS.gray[400],
-  [TourStatus.PROVISIONING]: COLORS.info,
-  [TourStatus.ACTIVE]: COLORS.success,
-  [TourStatus.COMPLETED]: COLORS.secondary,
-  [TourStatus.ARCHIVED]: COLORS.gray[500],
-};
-
-// ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
@@ -46,7 +34,7 @@ export function TourInfoBanner({ tour, currentDay, totalDays }: TourInfoBannerPr
         <Text style={styles.tourName} numberOfLines={1}>
           {tour.name}
         </Text>
-        <StatusBadge status={tour.status} color={STATUS_COLOR_MAP[tour.status]} />
+        <StatusBadge status={tour.status} color={getTourStatusPresentation(tour.status).color} />
       </View>
 
       <Text style={styles.dayProgress}>

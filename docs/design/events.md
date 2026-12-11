@@ -1,8 +1,8 @@
 # Events design
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-11_
 
-The Rider App uses the event endpoints in the tour-data-api Rider API. `eventApi` owns typed calls and URL encoding; `EventsScreen` groups a rider's tour participations with the active tour first; `EventDetailsScreen` loads the selected event, occurrences, bootstrap, and rider progress. The Events stack is mounted as a drawer destination next to Tour.
+The Rider App uses the event endpoints in the tour-data-api Rider API. `eventApi` owns typed calls and URL encoding; `EventsScreen` groups a rider's tour participations with the active tour first, then links to upcoming and past tours (`RiderTourList`); `EventDetailsScreen` loads the selected event, occurrences, bootstrap, and rider progress. The Events stack is mounted as a drawer destination next to Tour.
 
 ## Data ownership
 

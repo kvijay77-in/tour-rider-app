@@ -46,3 +46,19 @@ tour-rider-app/
 The auth screens include `EnforcedPasswordChangeScreen`; common components include `SearchableSelectField`, `PasswordInput`, `NotificationBell` and `TestVariantBanner`. `src/services/accountDeletionService.ts` implements Delete my account. `MainNavigator` is a bottom-tab implementation but **not** the active navigator: the root mounts `MainDrawerNavigator` through `AppNavigator`. See [architecture](../design/architecture.md) for reachable screens.
 
 All app data requests use the shared `apiClient` and backend-owned [API contract](https://github.com/kvijay77-in/tour-data-api/blob/main/docs/design/api-reference.md). Caches do not provide a supported offline mode. Use the backend [RBAC source](https://github.com/kvijay77-in/tour-data-api/blob/main/src/layers/common/rbac.py) for permission names. Report proposed changes to the folder structure for review before changing this guide.
+
+## Local Build Testing
+Use the following commands to test local build with Notification feature.
+
+```bash
+# Set environment variables for test build
+export APP_VARIANT=test GOOGLE_SERVICES_JSON=./google-services.json
+
+# Prebuild and run on Android device/emulator
+npx expo prebuild --clean -p android
+npx expo run:android
+
+# Alternate to running on Android device/emulator
+npx expo start --localhost
+```
+> Then use 'a' option for running on an Android device and 'w' option for running in the web browser.

@@ -3,6 +3,7 @@
  *
  * Eligibility, windows and self-service come from the backend bootstrap flags
  * (`eligible`, `windowOpen`, `selfServiceAllowed`); nothing is recomputed here.
+ * Those flags ignore the tour's status, so actions also require an OPEN tour.
  */
 
 import { COLORS } from '../constants/colors';
@@ -14,6 +15,7 @@ import type {
   EventDefinition,
   EventProgressItem,
 } from '../types/event';
+import { TourStatus } from '../types/tour';
 import type { ApplicantStatus, MyApplication, SubmittedInputs } from '../types/registration';
 
 const STATUS_PRESENTATION: Record<ApplicantStatus, { label: string; color: string }> = {
@@ -123,11 +125,12 @@ function isAvailableToRider(
 }
 
 export function canPreRegister(
+  tourStatus: TourStatus,
   event: EventDefinition | null,
   occurrence: EventBootstrapOccurrence | null,
 ): boolean {
   const entry = getEntryActivity(event);
-  if (!entry || entry.enabled === false) return false;
+  if (tourStatus !== TourStatus.OPEN || !entry || entry.enabled === false) return false;
   return isAvailableToRider(occurrence, activityPermission(occurrence, entry.activityId));
 }
 
@@ -138,14 +141,16 @@ export function todayUtc(now: Date = new Date()): string {
 
 function timelineState(input: {
   done: boolean;
+  inRegistration: boolean;
   occurrence: EventBootstrapOccurrence | null;
   permission?: EventBootstrapActivityPermission;
   opensOn?: string;
   closesOn?: string;
   today: string;
 }): TimelineState {
-  const { done, occurrence, permission, opensOn, closesOn, today } = input;
+  const { done, inRegistration, occurrence, permission, opensOn, closesOn, today } = input;
   if (done) return 'done';
+  if (!inRegistration) return 'closed';
   if (closesOn && today > closesOn) return 'closed';
   if (opensOn && today < opensOn) return 'upcoming';
   if (!occurrence) return 'closed';
@@ -176,13 +181,15 @@ function actionFor(
 
 /** The registration event's activities in order, with state and rider action. */
 export function buildRegistrationTimeline(input: {
+  tourStatus: TourStatus;
   event: EventDefinition;
   occurrence: EventBootstrapOccurrence | null;
   records: EventProgressItem[];
   application: MyApplication;
   today?: string;
 }): TimelineItem[] {
-  const { event, occurrence, records, application, today = todayUtc() } = input;
+  const { tourStatus, event, occurrence, records, application, today = todayUtc() } = input;
+  const inRegistration = tourStatus === TourStatus.OPEN;
   const eventRecords = records.filter((record) => record.eventId === event.eventId && record.status !== 'PENDING');
 
   return [...event.activities]
@@ -198,8 +205,8 @@ export function buildRegistrationTimeline(input: {
         || activity.effect === 'CREATE_PARTICIPANT';
       const opensOn = permission?.opensOn ?? activity.opensOn;
       const closesOn = permission?.closesOn ?? activity.closesOn;
-      const available = isAvailableToRider(occurrence, permission);
-      const state = timelineState({ done, occurrence, permission, opensOn, closesOn, today });
+      const available = inRegistration && isAvailableToRider(occurrence, permission);
+      const state = timelineState({ done, inRegistration, occurrence, permission, opensOn, closesOn, today });
       const recordedInOccurrence = activityRecords.some(
         (record) => record.occurrenceId === occurrence?.occurrenceId,
       );

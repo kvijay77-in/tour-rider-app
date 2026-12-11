@@ -37,7 +37,7 @@ export type MainDrawerParamList = {
   /** Tour registration journey. */
   JoinTour: NavigatorScreenParams<RegistrationStackParamList> | undefined;
   ChangePassword: undefined;
-  /** Only registered while more than one tour is active. */
+  /** Only registered while more than one tour is active or open. */
   SwitchTour: undefined;
 };
 
@@ -45,8 +45,9 @@ export type MainDrawerParamList = {
 export type EventsStackParamList = {
   EventsList: undefined;
   EventDetails: { tourId: string; eventId: string; riderId: string };
+  UpcomingTours: undefined;
   PastTours: undefined;
-  /** `past`: only historical events of the tour; `all`: every event (for past tours). */
+  /** `past`: only historical events of the tour; `all`: every event (for upcoming and past tours). */
   TourEvents: { tourId: string; tourName: string; riderId: string; scope: 'past' | 'all' };
 };
 

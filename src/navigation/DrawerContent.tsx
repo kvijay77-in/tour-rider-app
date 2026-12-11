@@ -17,11 +17,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../hooks/useAuth';
 import { useTour } from '../hooks/useTour';
 import { COLORS } from '../constants';
+import { isUpcomingTour } from '../utils/tourStatus';
 
 export function DrawerContent(props: DrawerContentComponentProps) {
   const { logout } = useAuth();
   const { activeTour } = useTour();
   const insets = useSafeAreaInsets();
+  const isOpenTour = Boolean(activeTour && isUpcomingTour(activeTour));
 
   return (
     <View style={styles.container}>
@@ -33,9 +35,13 @@ export function DrawerContent(props: DrawerContentComponentProps) {
         ]}
       >
         {activeTour ? (
-          <View style={styles.tourHeader} accessibilityLabel={`Current tour: ${activeTour.name}`}>
+          <View
+            style={styles.tourHeader}
+            accessibilityLabel={`Current tour: ${activeTour.name}${isOpenTour ? ', open for registration' : ''}`}
+          >
             <Text style={styles.tourHeaderLabel}>Current tour</Text>
             <Text style={styles.tourHeaderName} numberOfLines={2}>{activeTour.name}</Text>
+            {isOpenTour ? <Text style={styles.tourHeaderStatus}>Open for registration</Text> : null}
           </View>
         ) : null}
         <DrawerItemList {...props} />
@@ -83,6 +89,12 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     color: COLORS.textPrimary,
+    marginTop: 2,
+  },
+  tourHeaderStatus: {
+    fontSize: 13,
+    color: COLORS.primary,
+    fontWeight: '600',
     marginTop: 2,
   },
   footer: {
