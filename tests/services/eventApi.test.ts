@@ -71,3 +71,22 @@ it('sends registration, self-record and cancellation requests to encoded occurre
   });
   expect(mockedPost).toHaveBeenNthCalledWith(3, `${occurrencePath}/self-records/R1%23A1%23stamp/cancel`, {});
 });
+
+it('sends activity inputs with a self record and reads progress by pre-registration ID', async () => {
+  mockedPost.mockResolvedValue({ success: true, timestamp: '' });
+  mockedGet.mockResolvedValue({ success: true, data: { items: [], registrations: [] }, timestamp: '' });
+
+  await submitSelfEventRecord('T1', 'E1', 'E1#2026-10-01#1', {
+    activityId: 'A5',
+    inputs: { roommate: 'P27', addons: ['SINGLE_OCCUPANCY'] },
+  });
+  await getRiderEventProgress('T1', 'P12', 'EVT-REG');
+
+  expect(mockedPost).toHaveBeenCalledWith('/v1/tours/T1/events/E1/occurrences/E1%232026-10-01%231/self-records', {
+    activityId: 'A5',
+    inputs: { roommate: 'P27', addons: ['SINGLE_OCCUPANCY'] },
+  });
+  expect(mockedGet).toHaveBeenCalledWith('/v1/tours/T1/riders/P12/events/progress', {
+    params: { eventId: 'EVT-REG' },
+  });
+});

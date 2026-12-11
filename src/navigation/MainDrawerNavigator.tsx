@@ -21,6 +21,7 @@ import { NotificationBell } from '../components/common/NotificationBell';
 import { DrawerContent } from './DrawerContent';
 import { TourStackNavigator } from './TourStackNavigator';
 import { EventsStackNavigator } from './EventsStackNavigator';
+import { RegistrationStackNavigator } from './RegistrationStackNavigator';
 import type { AppStackParamList, MainDrawerParamList } from '../types/navigation';
 
 const Drawer = createDrawerNavigator<MainDrawerParamList>();
@@ -31,8 +32,9 @@ type MainDrawerNavigatorProps = {
 
 export function MainDrawerNavigator({ route }: MainDrawerNavigatorProps) {
   const { logout } = useAuth();
-  const { activeTours } = useTour();
-  const canSwitchTour = activeTours.length > 1;
+  const { contextTours } = useTour();
+  // Active and open tours can both be the tour context.
+  const canSwitchTour = contextTours.length > 1;
   const successMessage = route?.params?.successMessage;
 
   return (
@@ -107,6 +109,14 @@ export function MainDrawerNavigator({ route }: MainDrawerNavigatorProps) {
         component={EventsStackNavigator}
         options={{
           title: 'Events',
+          headerShown: false,
+        }}
+      />
+      <Drawer.Screen
+        name="JoinTour"
+        component={RegistrationStackNavigator}
+        options={{
+          title: 'Join a Tour',
           headerShown: false,
         }}
       />

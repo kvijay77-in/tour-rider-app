@@ -9,8 +9,8 @@ import { COLORS } from '../../constants';
 import { Card } from '../common/Card';
 import { StatusBadge } from '../common/StatusBadge';
 import { formatDate } from '../../utils/dateFormatter';
+import { getTourStatusPresentation } from '../../utils/tourStatus';
 import type { Tour } from '../../types';
-import { TourStatus } from '../../types';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -18,29 +18,17 @@ import { TourStatus } from '../../types';
 
 export interface TourCardProps {
   /** Tour data to display */
-  tour: Tour;
+  tour: Pick<Tour, 'name' | 'status' | 'startDate' | 'endDate' | 'location'>;
   /** Handler invoked when the card is pressed */
   onPress: () => void;
 }
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-const STATUS_BADGE_MAP: Record<TourStatus, { label: string; color: string }> = {
-  [TourStatus.PLANNING]: { label: 'Planning', color: COLORS.gray[400] },
-  [TourStatus.PROVISIONING]: { label: 'Provisioning', color: COLORS.info },
-  [TourStatus.ACTIVE]: { label: 'Active', color: COLORS.success },
-  [TourStatus.COMPLETED]: { label: 'Completed', color: COLORS.secondary },
-  [TourStatus.ARCHIVED]: { label: 'Archived', color: COLORS.gray[500] },
-};
 
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
 function TourCardInner({ tour, onPress }: TourCardProps) {
-  const badge = STATUS_BADGE_MAP[tour.status];
+  const badge = getTourStatusPresentation(tour.status);
 
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.7} accessibilityRole="button">

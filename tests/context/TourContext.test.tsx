@@ -16,7 +16,12 @@ jest.mock('../../src/config/subscription.config', () => ({
 }));
 
 import { StageType } from '../../src/constants/stages';
-import { TourProvider, resolveTourContext, useTour } from '../../src/context/TourContext';
+import {
+  TourProvider,
+  mergeContextTours,
+  resolveTourContext,
+  useTour,
+} from '../../src/context/TourContext';
 import { RideStatus, type Ride } from '../../src/types/ride';
 import { TourRiderStatus, TourStatus, type Tour, type TourRider } from '../../src/types/tour';
 
@@ -30,8 +35,13 @@ jest.mock('../../src/context/RiderContext', () => ({
 
 jest.mock('../../src/services/api/tourApi', () => ({
   getActiveTours: jest.fn(),
+  getOpenTours: jest.fn(),
   getProfileTourParticipations: jest.fn(),
   getTourRiderByProfile: jest.fn(),
+}));
+
+jest.mock('../../src/services/api/applicantApi', () => ({
+  getMyApplication: jest.fn(),
 }));
 
 const mockPreferences = {
@@ -87,12 +97,18 @@ const { useRider } = jest.requireMock('../../src/context/RiderContext') as {
 
 const {
   getActiveTours,
+  getOpenTours,
   getProfileTourParticipations,
   getTourRiderByProfile,
 } = jest.requireMock('../../src/services/api/tourApi') as {
   getActiveTours: jest.Mock;
+  getOpenTours: jest.Mock;
   getProfileTourParticipations: jest.Mock;
   getTourRiderByProfile: jest.Mock;
+};
+
+const { getMyApplication } = jest.requireMock('../../src/services/api/applicantApi') as {
+  getMyApplication: jest.Mock;
 };
 
 const { getTourRides } = jest.requireMock('../../src/services/api/rideApi') as {
@@ -154,6 +170,23 @@ const secondTour = (): Tour => ({
   name: 'Tour of Kerala 2026',
 });
 
+const openTour = (): Tour => ({
+  ...baseTour(),
+  tourId: 'TOT-2027',
+  name: 'Tour of Tamilnadu 2027',
+  startDate: '2027-02-10',
+  endDate: '2027-02-17',
+  status: TourStatus.OPEN,
+});
+
+const laterOpenTour = (): Tour => ({
+  ...openTour(),
+  tourId: 'TOK-2027',
+  name: 'Tour of Kerala 2027',
+  startDate: '2027-05-01',
+  endDate: '2027-05-08',
+});
+
 type TourContextValue = ReturnType<typeof useTour>;
 let latestContext: TourContextValue | null = null;
 
@@ -213,6 +246,8 @@ describe('TourProvider', () => {
     mockPreferences.defaults.clear();
     mockPreferences.session = null;
     latestContext = null;
+    getOpenTours.mockResolvedValue([]);
+    getMyApplication.mockResolvedValue(null);
     getProfileTourParticipations.mockResolvedValue({ success: true, data: { items: [] } });
     getTourRiderByProfile.mockResolvedValue({ success: true, data: baseEnrollment() });
     getTourRides.mockResolvedValue({ success: true, data: { items: [] } });
@@ -333,7 +368,7 @@ describe('TourProvider', () => {
 
     expect(context().needsTourSelection).toBe(true);
     expect(context().activeTour).toBeNull();
-    expect(context().activeTours.map((tour) => tour.tourId)).toEqual(['TOT-2026', 'TOK-2026']);
+    expect(context().contextTours.map((tour) => tour.tourId)).toEqual(['TOT-2026', 'TOK-2026']);
     expect(context().registeredTourIds).toEqual(['TOK-2026']);
     expect(context().hasResolvedTourContext).toBe(true);
     expect(getTourRides).not.toHaveBeenCalled();
@@ -434,6 +469,112 @@ describe('TourProvider', () => {
     getActiveTours.mockResolvedValue([baseTour()]);
     await renderProvider();
     expect(getCachedActiveTourSnapshot).not.toHaveBeenCalled();
+  });
+
+  describe('open tours', () => {
+    it('offers active and open tours and asks the rider to choose', async () => {
+      getActiveTours.mockResolvedValue([baseTour()]);
+      getOpenTours.mockResolvedValue([laterOpenTour(), openTour()]);
+      getProfileTourParticipations.mockResolvedValue({
+        success: true,
+        data: {
+          items: [
+            { tourId: 'TOT-2026', riderId: 'R57', status: 'ACTIVE' },
+            { tourId: 'TOT-2027', preRegistrationId: 'P12', status: 'PRE_REGISTERED' },
+          ],
+        },
+      });
+
+      await renderProvider();
+
+      expect(context().needsTourSelection).toBe(true);
+      expect(context().activeTour).toBeNull();
+      expect(context().contextTours.map((tour) => tour.tourId))
+        .toEqual(['TOT-2026', 'TOT-2027', 'TOK-2027']);
+      expect(context().registeredTourIds).toEqual(['TOT-2026']);
+      expect(context().applicantStatuses).toEqual({ 'TOT-2027': 'PRE_REGISTERED' });
+    });
+
+    it('makes the only open tour the tour context when no tour is active', async () => {
+      getActiveTours.mockResolvedValue([]);
+      getOpenTours.mockResolvedValue([openTour()]);
+      getTourRiderByProfile.mockResolvedValue({ success: false });
+
+      await renderProvider();
+
+      expect(context().needsTourSelection).toBe(false);
+      expect(context().activeTour?.tourId).toBe('TOT-2027');
+      expect(getMyApplication).toHaveBeenCalledWith('TOT-2027');
+      expect(context().application).toBeNull();
+    });
+
+    it('loads the pre-registration when an open tour is chosen', async () => {
+      const application = {
+        preRegistrationId: 'P12',
+        profileId: 'PROFILE-1',
+        status: 'PRE_REGISTERED',
+      };
+      getActiveTours.mockResolvedValue([baseTour()]);
+      getOpenTours.mockResolvedValue([openTour()]);
+      getTourRiderByProfile.mockResolvedValue({ success: false });
+      getMyApplication.mockResolvedValue(application);
+      await renderProvider();
+
+      await act(async () => {
+        await context().selectTourContext('TOT-2027', { setAsDefault: true });
+      });
+
+      expect(context().activeTour?.tourId).toBe('TOT-2027');
+      expect(context().application).toEqual(application);
+      expect(context().enrollment).toBeNull();
+      expect(mockPreferences.defaults.get('PROFILE-1')).toBe('TOT-2027');
+    });
+
+    it('keeps a remembered open tour and does not load an application for an active tour', async () => {
+      mockPreferences.defaults.set('PROFILE-1', 'TOT-2026');
+      getActiveTours.mockResolvedValue([baseTour()]);
+      getOpenTours.mockResolvedValue([openTour()]);
+
+      await renderProvider();
+
+      expect(context().activeTour?.tourId).toBe('TOT-2026');
+      expect(context().defaultTourId).toBe('TOT-2026');
+      expect(getMyApplication).not.toHaveBeenCalled();
+      expect(context().application).toBeNull();
+    });
+
+    it('forgets a default tour once it is neither active nor open', async () => {
+      mockPreferences.defaults.set('PROFILE-1', 'TOK-2026');
+      getActiveTours.mockResolvedValue([baseTour()]);
+      getOpenTours.mockResolvedValue([openTour()]);
+
+      await renderProvider();
+
+      expect(clearDefaultTourId).toHaveBeenCalledWith('PROFILE-1');
+      expect(context().needsTourSelection).toBe(true);
+    });
+
+    it('has no tour context when the open tours cannot be loaded', async () => {
+      getActiveTours.mockResolvedValue([baseTour()]);
+      getOpenTours.mockRejectedValue(new Error('offline'));
+
+      await renderProvider();
+
+      expect(context().activeTour).toBeNull();
+      expect(context().contextTours).toEqual([]);
+      expect(context().hasResolvedTourContext).toBe(true);
+    });
+  });
+});
+
+describe('mergeContextTours', () => {
+  it('lists active tours first, then open tours soonest first, each tour once', () => {
+    const merged = mergeContextTours(
+      [baseTour()],
+      [laterOpenTour(), openTour(), { ...baseTour(), status: TourStatus.OPEN }],
+    );
+    expect(merged.map((tour) => `${tour.tourId}:${tour.status}`))
+      .toEqual(['TOT-2026:ACTIVE', 'TOT-2027:OPEN', 'TOK-2027:OPEN']);
   });
 });
 

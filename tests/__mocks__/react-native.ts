@@ -15,6 +15,7 @@ export const View = 'View';
 export const Text = 'Text';
 export const Pressable = 'Pressable';
 export const ScrollView = 'ScrollView';
+export const RefreshControl = 'RefreshControl';
 export const Modal = ({ visible, children }: { visible: boolean; children: React.ReactNode }) =>
   visible ? React.createElement('Modal', null, children) : null;
 export const TouchableOpacity = 'TouchableOpacity';

@@ -2,9 +2,14 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { COLORS } from '../../constants';
-import { getEventActivityActions, getEventActivityStatus } from '../../utils/eventPresentation';
+import {
+  formatEventDateRange,
+  getEventActivityActions,
+  getEventActivityStatus,
+} from '../../utils/eventPresentation';
 import type {
   EventActivity,
+  EventBootstrapActivityPermission,
   EventDefinition,
   EventOccurrence,
   EventProgressItem,
@@ -16,6 +21,8 @@ type Props = {
   registered: boolean;
   progress: EventProgressItem[];
   selfServiceByActivity: Record<string, boolean>;
+  /** Bootstrap activity windows, keyed by activity ID. */
+  windowByActivity?: Record<string, EventBootstrapActivityPermission>;
   busy: boolean;
   onRegister: () => void;
   onUnregister: () => void;
@@ -31,19 +38,13 @@ function optionLabel(option: string | { value: string; label?: string }): string
   return typeof option === 'string' ? option : option.label ?? option.value;
 }
 
-function formatOccurrenceDate(date: string): string {
-  const parsed = new Date(`${date}T00:00:00`);
-  return Number.isNaN(parsed.getTime())
-    ? date
-    : parsed.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-}
-
 export function EventOccurrenceCard({
   event,
   occurrence,
   registered,
   progress,
   selfServiceByActivity,
+  windowByActivity = {},
   busy,
   onRegister,
   onUnregister,
@@ -61,7 +62,7 @@ export function EventOccurrenceCard({
     <View style={styles.card}>
       <View style={styles.occurrenceHeader}>
         <View>
-          <Text style={styles.occurrenceDate}>{formatOccurrenceDate(occurrence.date)}</Text>
+          <Text style={styles.occurrenceDate}>{formatEventDateRange(occurrence.startDate ?? occurrence.date, occurrence.endDate)}</Text>
           <Text style={styles.occurrenceNumber}>Occurrence {occurrence.seq}</Text>
         </View>
         <Text style={[styles.status, occurrence.status === 'ACTIVE' ? styles.activeStatus : null]}>
@@ -100,8 +101,10 @@ export function EventOccurrenceCard({
                 registrationEnabled: event.registrationEnabled,
                 registered,
                 selfServiceAllowed: selfServiceByActivity[activity.activityId] === true,
+                windowOpen: windowByActivity[activity.activityId]?.windowOpen,
                 record,
               });
+              const activityWindow = windowByActivity[activity.activityId];
               const options = activity.variantOptions ?? [];
               const selectionRequired = options.length > 0;
               const selectedVariant = selectedVariants[activity.activityId];
@@ -116,6 +119,11 @@ export function EventOccurrenceCard({
                   </View>
                   {record?.method === 'SELF_SERVICE' ? <Text style={styles.selfLabel}>Self</Text> : null}
                   {activity.enabled === false ? <Text style={styles.muted}>Unavailable</Text> : null}
+                  {occurrence.status === 'ACTIVE' && activityWindow?.windowOpen === false ? (
+                    <Text style={styles.muted}>
+                      Not open today · {formatEventDateRange(activityWindow.opensOn, activityWindow.closesOn)}
+                    </Text>
+                  ) : null}
                   {selectionRequired && actions.canMarkComplete ? (
                     <View style={styles.optionGroup} accessibilityRole="radiogroup">
                       {options.map((option) => {

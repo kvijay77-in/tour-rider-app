@@ -1,6 +1,6 @@
 # Development guide
 
-_Last updated: 2026-09-30_
+_Last updated: 2026-12-10_
 
 ## Get started
 
@@ -29,12 +29,12 @@ tour-rider-app/
 │   └── misc/                historical material
 ├── tools/                   operator scripts (backend-config.mjs: EAS sync from SSM)
 ├── src/
-│   ├── components/          checkin, common, home, profile, tour
+│   ├── components/          checkin, common, events, home, profile, tour
 │   ├── config/              Amplify, subscription, app variant and reviewer routing
 │   ├── constants/           colors and ride stages
 │   ├── context/             Auth, Rider, Tour, Notification providers
 │   ├── hooks/               provider access hooks
-│   ├── navigation/          root, auth, drawer, tour stack; legacy MainNavigator
+│   ├── navigation/          root, auth, drawer, tour, events and registration stacks; legacy MainNavigator
 │   ├── profile-schema/      dynamic form definitions, binding and validation
 │   ├── screens/             auth, checkin, home, notifications, profile, tour, training
 │   ├── services/            API, push and limited local caches
@@ -46,3 +46,19 @@ tour-rider-app/
 The auth screens include `EnforcedPasswordChangeScreen`; common components include `SearchableSelectField`, `PasswordInput`, `NotificationBell` and `TestVariantBanner`. `src/services/accountDeletionService.ts` implements Delete my account. `MainNavigator` is a bottom-tab implementation but **not** the active navigator: the root mounts `MainDrawerNavigator` through `AppNavigator`. See [architecture](../design/architecture.md) for reachable screens.
 
 All app data requests use the shared `apiClient` and backend-owned [API contract](https://github.com/kvijay77-in/tour-data-api/blob/main/docs/design/api-reference.md). Caches do not provide a supported offline mode. Use the backend [RBAC source](https://github.com/kvijay77-in/tour-data-api/blob/main/src/layers/common/rbac.py) for permission names. Report proposed changes to the folder structure for review before changing this guide.
+
+## Local Build Testing
+Use the following commands to test local build with Notification feature.
+
+```bash
+# Set environment variables for test build
+export APP_VARIANT=test GOOGLE_SERVICES_JSON=./google-services.json
+
+# Prebuild and run on Android device/emulator
+npx expo prebuild --clean -p android
+npx expo run:android
+
+# Alternate to running on Android device/emulator
+npx expo start --localhost
+```
+> Then use 'a' option for running on an Android device and 'w' option for running in the web browser.

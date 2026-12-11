@@ -1,6 +1,6 @@
 # Rider's guide
 
-_Last updated: 2026-12-09_
+_Last updated: 2026-12-11_
 
 Welcome! This guide helps you find your way around the rider app on iOS and Android. If you help test the app, you may have two apps installed: **Tour Rider (Test)** shows an orange **TEST** strip at the top of every screen and uses test data only, while **Tour Rider** is the live app for the real tour. Your tour organizer can tell you where to get the app and which account to use.
 
@@ -30,9 +30,9 @@ If your profile is missing or needs more information, the app opens the profile 
 
 ## Home and your tours
 
-Home shows your profile card, a **Tour** card, a **Training Challenge** card and your latest notifications. When you are enrolled on the active tour and a ride is scheduled for today, Home also shows the **Today's ride check-in** panel. Tap **Tour** or choose it from the menu to see your current tour, if available, and previously listed tours. Use the tour selector to find a tour, then tap a ride to see its details. If you have not been enrolled, you may see “No tours available right now” or no active tour.
+Home shows your profile card, a **Tour** card, a **Training Challenge** card and your latest notifications. When you are enrolled on the active tour and a ride is scheduled for today, Home also shows the **Today's ride check-in** panel. Tap **Tour** or choose it from the menu to see your current tour, if available, then upcoming tours and past tours. Use the tour selector to find a tour, then tap a ride to see its details. If you have not been enrolled, you may see “No tours available right now” or no active tour.
 
-The ride details show the planned route, distance, expected times and stages such as **Start**, **Pit Stop** and **Finish**. When your organizer uploads a tour elevation image, it appears above the selected tour's ride list. Home's Tour and Training Challenge images also come from the active tour's uploads. Images require an internet connection; use **Retry** if loading fails. A historical tour can also be selected to view its rides and available tour elevation image.
+The ride details show the planned route, distance, expected times and stages such as **Start**, **Pit Stop** and **Finish**. When your organizer uploads a tour elevation image, it appears above the selected tour's ride list. Home's Tour and Training Challenge images also come from the active tour's uploads. Images require an internet connection; use **Retry** if loading fails. An upcoming or past tour can also be selected to view its rides and available tour elevation image. An upcoming tour's rides can still change. A past tour marked **Cancelled** did not take place.
 
 For a registered ride, the app checks whether your check-in history has records when you open the ride. With records, choose **Ride info** or **Check-In**. Without records, the ride opens directly to **Ride info**; the check-in status affordance explains that no records are currently available. Unregistered rides open directly to Ride info.
 
@@ -42,19 +42,44 @@ For a registered ride, the app checks whether your check-in history has records 
 
 ### Choosing your tour
 
-When more than one tour is running at the same time, the app asks you to choose your tour right after you sign in. Tap a tour and then **Continue**. Tours you are registered for show **Registered**. Tick **Set as my default tour** to skip this step next time: your default tour opens automatically whenever you sign in on this phone. Without a default, you choose again each time you sign in. If your default tour ends, the app asks you to choose again.
+When more than one tour is running or open for registration, the app asks you to choose your tour right after you sign in. Tap a tour and then **Continue**. Tours you are registered for show **Registered**. Tick **Remember my selection** to skip this step next time: the remembered tour opens automatically whenever you sign in on this phone. Otherwise you choose again each time you sign in. If your remembered tour ends or closes, the app asks you to choose again.
 
-To change tour later, open the menu and tap **Switch Tour**. Your current tour is marked **Current** and your default **Default**. Choose a tour, change the default option if you want, and tap **Switch tour**. The app returns to Home with the new tour. The menu always shows the name of your current tour. **Switch Tour** only appears while more than one tour is running.
+To change tour later, open the menu and tap **Switch Tour**. Tours open for registration are listed after running tours and marked **Open**, with your pre-registration status if you have pre-registered. Your current tour is marked **Current** and your remembered tour **Default**. Choose a tour, tick **Remember my selection** if you want it to open automatically, and tap **Switch tour**. The app returns to Home with the new tour. The menu always shows the name of your current tour. **Switch Tour** only appears while more than one tour is running or open for registration.
 
-### Tour details and registration
-
-Tour browsing, a separate tour-details page and a registration form have been built, but are **not reachable from the current menu**. If your organizer opens these pages in a future app update, the registration form asks for your riding experience and optional medical or special requirements. Submitting it sends a request for organizer review; it is not an immediate confirmation. For now, contact your organizer about joining a tour.
+When the current tour is open for registration, Home shows a **Pre-registration** card instead of the tour cards: your pre-registration ID and status with **View my registration**, or **View tour and pre-register** if you have not pre-registered yet. The Tour screen lists the tour's rides, Events lists its registration events, and check-in becomes available once the tour starts.
 
 ### Tour dashboard
 
 A tour dashboard page is **not reachable from the current menu**. Today's check-in actions are available from the Home panel and today's Check-In view when the active tour and organizer-configured permissions allow them. Personal statistics on the dashboard are a placeholder.
 
 > 📸 **Screenshot:** Tour dashboard (when available)
+
+## Join a tour
+
+Open the menu and tap **Join a Tour** to see the tours that are open for registration, and the tours you have already registered for.
+
+1. **Find a tour.** Tap it to see its dates, description and the registration period.
+2. **Pre-register.** Tap **Pre-register**, answer any questions and confirm. You get a **pre-registration ID** (for example P12). This tells the organizers you are interested; it does not yet guarantee a place.
+3. **Follow your status.** Open **My registration** to see your status and the steps with their dates. Steps marked **Handled by the organizers**, such as confirming your place or recording your fee payment, need nothing from you in the app.
+4. **Pick a roommate** when that step is open: enter the other rider's pre-registration ID and submit. You can change it while the step is open.
+5. **Choose add-ons** when that step is open. The organizers tell you how to pay for them. To remove your last remaining choice, contact the organizers.
+6. **Withdraw** if you can no longer take part. This cannot be undone, and you cannot pre-register for the same tour again.
+
+When the organizers give you a **Rider ID**, you are registered. Until the tour starts, you can find it under **Upcoming Tours** on the **Tour** screen. Pull down to refresh if your status looks out of date.
+
+You can pre-register, change your choices or withdraw only while the tour is open for registration. If a registration shows **Unavailable**, the tour cannot be viewed at present; contact the organizers.
+
+| Status | What it means |
+|---|---|
+| Pre-registered | Waiting for the organizers to review |
+| Confirmed | Your place is accepted; pay the tour fee as instructed |
+| Wait-listed | You may be accepted later if a place opens |
+| Not accepted | You are not taking part, unless the organizers say otherwise |
+| Tour fee paid | Payment recorded; roommate and add-on choices may open |
+| Registered | You have a Rider ID |
+| Withdrawn | You left the registration |
+
+> 📸 **Screenshot:** Join a Tour and My registration
 
 ## Check-in status and history
 
@@ -72,7 +97,7 @@ After Quit Riding is recorded, the app hides the other check-in actions. Contact
 
 ## Events
 
-Choose **Events** from the menu to see events grouped by tour, with your active tour first. Each event shows its type, location and whether registration is required. Open an event to see its activities and scheduled occurrences.
+Choose **Events** from the menu to see the events of your active tour, with links to your **Upcoming tours** and **Past tours**. Tour registration is not listed here; use **Join a Tour**. Each event shows its type, location and whether registration is required. Open an event to see its activities and scheduled occurrences.
 
 When registration is required, each occurrence shows whether you are registered. You can **Register** or **Un-register** only while the occurrence is **Planned**. When registration is not enabled, all tour riders participate. For an **Active** occurrence, the app shows each activity as **Pending**, **Complete** or **Opted out**. Where the organizers allow self-service, you can mark an activity complete, select a required option, or opt out when that activity permits it. Your own self-service records are labelled **Self**. You can cancel an eligible record and repeat the activity after the refreshed status allows it. The event team may need to resolve sequence or prerequisite restrictions.
 
@@ -94,7 +119,7 @@ The **Training Challenge** card and menu item open a “Coming soon” page. Tra
 
 ## Menu and sign out
 
-Open the menu to see your current tour and find **Home**, **View Profile**, **Notifications**, **Training Challenge**, **Tour**, **Switch Tour** (when more than one tour is running), **Events** and **Change Password**. Use **Log out** in the menu or the sign-out icon in the top bar when you are finished, especially on a shared device.
+Open the menu to see your current tour and find **Home**, **View Profile**, **Notifications**, **Training Challenge**, **Tour**, **Switch Tour** (when more than one tour is running or open for registration), **Events**, **Join a Tour** and **Change Password**. Use **Log out** in the menu or the sign-out icon in the top bar when you are finished, especially on a shared device.
 
 > 📸 **Screenshot:** Drawer menu
 
@@ -116,4 +141,4 @@ Deleting your account removes your sign-in only. Your tour records held by your 
 
 **A page is empty or won't load.** Check your connection and pull down to refresh where available. If the problem continues, contact your organizer.
 
-**Where are tour registration and today's dashboard?** Those pages aren't in the current menu. Today's check-in actions appear on Home or in the Check-In view only when you are enrolled on the active tour and the organizers' current ride settings allow them.
+**Where is today's dashboard?** That page isn't in the current menu. Today's check-in actions appear on Home or in the Check-In view only when you are enrolled on the active tour and the organizers' current ride settings allow them.

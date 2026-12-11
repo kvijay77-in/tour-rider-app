@@ -1,4 +1,6 @@
 import {
+  formatEventDate,
+  formatEventDateRange,
   getEventActivityActions,
   getEventActivityStatus,
   getEventErrorMessage,
@@ -71,4 +73,46 @@ it('lists the active tour first and sorts the remaining tours by name', () => {
     { tourId: 'T1', name: 'Current' },
   ];
   expect(sortEventToursActiveFirst(tours, 'T1').map((tour) => tour.tourId)).toEqual(['T1', 'T3', 'T2']);
+});
+
+it('does not offer new records outside the activity window, but still allows cancel', () => {
+  const base = {
+    activity,
+    occurrenceStatus: 'ACTIVE' as const,
+    registrationEnabled: false,
+    registered: false,
+    selfServiceAllowed: true,
+    windowOpen: false,
+  };
+  const record = { eventId: 'E1', occurrenceId: 'O1', activityId: 'A1', recordId: 'R1', status: 'COMPLETED' as const };
+
+  expect(getEventActivityActions(base)).toEqual({ canMarkComplete: false, canOptOut: false, canCancel: false });
+  expect(getEventActivityActions({ ...base, record }).canCancel).toBe(true);
+});
+
+it('formats single-day and multi-day occurrence windows', () => {
+  expect(formatEventDateRange('2026-12-01', '2026-12-01')).toBe(formatEventDate('2026-12-01'));
+  expect(formatEventDateRange('2026-12-01')).toBe(formatEventDate('2026-12-01'));
+  expect(formatEventDateRange('2026-12-01', '2026-12-05'))
+    .toBe(`${formatEventDate('2026-12-01')} – ${formatEventDate('2026-12-05')}`);
+  expect(formatEventDateRange()).toBe('');
+});
+
+it.each([
+  'ACTIVITY_WINDOW_CLOSED',
+  'TOUR_NOT_IN_REGISTRATION',
+  'ALREADY_APPLIED',
+  'APPLICATION_NOT_FOUND',
+  'PARTICIPANT_STATUS_NOT_ELIGIBLE',
+  'STAFF_ONLY_ACTIVITY',
+  'APPLICANT_STATUS_CHANGED',
+  'ID_SEQUENCE_EXHAUSTED',
+  'INVALID_INPUT',
+  'PARTICIPANT_REF_NOT_ELIGIBLE',
+])('maps registration error %s', (code) => {
+  expect(getEventErrorMessage(code)).not.toContain('could not be completed');
+});
+
+it('uses the API message when it names the field or ID', () => {
+  expect(getEventErrorMessage('PARTICIPANT_REF_NOT_ELIGIBLE', 'P27 is not eligible')).toBe('P27 is not eligible');
 });

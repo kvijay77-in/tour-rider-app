@@ -179,6 +179,9 @@ export function EventDetailsScreen({ route }: Props) {
               const permissions = Object.fromEntries(
                 (bootstrapOccurrence?.activitySelfService ?? []).map((item) => [item.activityId, item.selfServiceAllowed]),
               );
+              const windows = Object.fromEntries(
+                (bootstrapOccurrence?.activitySelfService ?? []).map((item) => [item.activityId, item]),
+              );
               const occurrenceProgress: EventProgressItem[] = progress.items.filter(
                 (item) => item.occurrenceId === occurrence.occurrenceId,
               );
@@ -191,6 +194,7 @@ export function EventDetailsScreen({ route }: Props) {
                   registered={registered}
                   progress={occurrenceProgress}
                   selfServiceByActivity={permissions}
+                  windowByActivity={windows}
                   busy={busy}
                   onRegister={() => void performAction(() => registerForOccurrence(tourId, eventId, occurrence.occurrenceId))}
                   onUnregister={() => void performAction(() => unregisterFromOccurrence(tourId, eventId, occurrence.occurrenceId))}

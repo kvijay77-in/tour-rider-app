@@ -1,5 +1,5 @@
 /**
- * Drawer screen to switch the tour context between the active tours.
+ * Drawer screen to switch the tour context between the active and open tours.
  *
  * After a switch the drawer is reset to Home, so no screen keeps data of the
  * previous tour (Tour and Events stacks are rebuilt on next visit).
@@ -20,9 +20,10 @@ export function SwitchTourScreen() {
   const navigation = useNavigation<DrawerNavigationProp<MainDrawerParamList>>();
   const {
     activeTour,
-    activeTours,
+    contextTours,
     defaultTourId,
     registeredTourIds,
+    applicantStatuses,
     selectTourContext,
   } = useTour();
 
@@ -41,10 +42,11 @@ export function SwitchTourScreen() {
         <TourContextPicker
           // Remount when the context changes so the preselection follows it.
           key={activeTour?.tourId ?? 'none'}
-          tours={activeTours}
+          tours={contextTours}
           currentTourId={activeTour?.tourId ?? null}
           defaultTourId={defaultTourId}
           registeredTourIds={registeredTourIds}
+          applicantStatuses={applicantStatuses}
           confirmLabel="Switch tour"
           onConfirm={onConfirm}
         />

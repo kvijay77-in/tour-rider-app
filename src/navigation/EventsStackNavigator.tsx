@@ -11,6 +11,7 @@ import { EventsScreen } from '../screens/events/EventsScreen';
 import { EventDetailsScreen } from '../screens/events/EventDetailsScreen';
 import { PastToursScreen } from '../screens/events/PastToursScreen';
 import { TourEventsScreen } from '../screens/events/TourEventsScreen';
+import { UpcomingToursScreen } from '../screens/events/UpcomingToursScreen';
 import type { EventsStackParamList } from '../types/navigation';
 
 const Stack = createNativeStackNavigator<EventsStackParamList>();
@@ -39,6 +40,11 @@ export function EventsStackNavigator() {
         name="EventDetails"
         component={EventDetailsScreen}
         options={{ title: 'Event details' }}
+      />
+      <Stack.Screen
+        name="UpcomingTours"
+        component={UpcomingToursScreen}
+        options={{ title: 'Upcoming tours' }}
       />
       <Stack.Screen
         name="PastTours"

@@ -22,6 +22,7 @@ import { useTour } from '../../hooks/useTour';
 import { getRiderRideCheckIns } from '../../services/api/checkInApi';
 import { getRideDetails } from '../../services/api/rideApi';
 import { logger } from '../../utils/logger';
+import { isUpcomingTour } from '../../utils/tourStatus';
 import type { CheckIn } from '../../types/checkin';
 import { CheckInStatus } from '../../types/checkin';
 import type { Ride } from '../../types/ride';
@@ -99,7 +100,7 @@ export function CheckInStatusScreen({ route }: Props) {
       return;
     }
 
-    if (!activeTour || !enrollment) {
+    if (!activeTour || !enrollment || isUpcomingTour(activeTour)) {
       setCheckIns([]);
       setRide(null);
       setIsLoading(false);
@@ -172,6 +173,16 @@ export function CheckInStatusScreen({ route }: Props) {
     return (
       <SafeAreaView style={styles.safeArea}>
         <LoadingSpinner message="Loading check-in status..." />
+      </SafeAreaView>
+    );
+  }
+
+  if (!routeParams && activeTour && isUpcomingTour(activeTour)) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.centered}>
+          <Text style={styles.infoText}>This tour has not started yet. Check-in opens when it starts.</Text>
+        </View>
       </SafeAreaView>
     );
   }

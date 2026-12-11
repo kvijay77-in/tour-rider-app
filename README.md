@@ -1,8 +1,8 @@
 # Tour Rider App
 
-_Last updated: 2026-09-29_
+_Last updated: 2026-12-10_
 
-The rider-facing React Native/Expo app for cycling tours. Riders can manage their profile, see tour rides and ride details, read notifications and change their password. The Training Challenge page currently says “Coming soon.” Some tour registration and check-in screens exist but are not linked from the current navigation.
+The rider-facing React Native/Expo app for cycling tours. Riders can register for upcoming tours, manage their profile, see tour rides and ride details, read notifications and change their password. The Training Challenge page currently says “Coming soon.” A tour dashboard screen exists but is not linked from the current navigation.
 
 - [Documentation](docs/README.md) — requirements, design and development/release guides
 - [Rider's guide](docs/user-guide/README.md) — how to use the current app

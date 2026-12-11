@@ -15,7 +15,7 @@ const TAG = 'TourEventsScreen';
 
 type Props = NativeStackScreenProps<EventsStackParamList, 'TourEvents'>;
 
-/** Events of one tour: only the historical ones (`past`) or every event (`all`, used for past tours). */
+/** Events of one tour: only the historical ones (`past`) or every event (`all`, for upcoming and past tours). */
 export function TourEventsScreen({ route }: Props) {
   const { tourId, tourName, riderId, scope } = route.params;
   const navigation = useNavigation<NativeStackNavigationProp<EventsStackParamList>>();

@@ -34,8 +34,10 @@ export type MainDrawerParamList = {
   TrainingChallenge: undefined;
   Tour: NavigatorScreenParams<TourStackParamList> | undefined;
   Events: undefined;
+  /** Tour registration journey. */
+  JoinTour: NavigatorScreenParams<RegistrationStackParamList> | undefined;
   ChangePassword: undefined;
-  /** Only registered while more than one tour is active. */
+  /** Only registered while more than one tour is active or open. */
   SwitchTour: undefined;
 };
 
@@ -43,8 +45,9 @@ export type MainDrawerParamList = {
 export type EventsStackParamList = {
   EventsList: undefined;
   EventDetails: { tourId: string; eventId: string; riderId: string };
+  UpcomingTours: undefined;
   PastTours: undefined;
-  /** `past`: only historical events of the tour; `all`: every event (for past tours). */
+  /** `past`: only historical events of the tour; `all`: every event (for upcoming and past tours). */
   TourEvents: { tourId: string; tourName: string; riderId: string; scope: 'past' | 'all' };
 };
 
@@ -58,13 +61,21 @@ export type TourStackParamList = {
 };
 
 /**
+ * Tour registration stack. Screens work by `tourId` and do not depend on the
+ * tour context, because tours open for registration are not active yet.
+ */
+export type RegistrationStackParamList = {
+  OpenTours: undefined;
+  RegistrationTourDetails: { tourId: string };
+  PreRegister: { tourId: string };
+  MyRegistration: { tourId: string };
+};
+
+/**
  * Home stack screens
  */
 export type HomeStackParamList = {
   Home: undefined;
-  TourList: undefined;
-  TourDetails: { tourId: string };
-  TourRegistration: { tourId: string };
   TourDashboard: { tourId: string };
 };
 

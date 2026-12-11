@@ -4,6 +4,8 @@
 
 import {
   getActiveTours,
+  getOpenTours,
+  getRegistrationOpenTours,
   getProfileTourParticipations,
   getTours,
   getTourDetails,
@@ -103,6 +105,42 @@ describe('getActiveTours', () => {
 });
 
 // ---------------------------------------------------------------------------
+// getOpenTours
+// ---------------------------------------------------------------------------
+
+describe('getOpenTours', () => {
+  it('lists OPEN tours from GET /v1/tours?status=OPEN', async () => {
+    mockedGet.mockResolvedValueOnce({
+      success: true,
+      data: { items: [{ tourId: 'T1', status: 'OPEN' }, { tourId: 'T2', status: 'OPEN' }] },
+      timestamp: '',
+    });
+
+    const tours = await getOpenTours();
+    expect(mockedGet).toHaveBeenCalledWith('/v1/tours', { params: { status: 'OPEN' } });
+    expect(tours.map((tour) => tour.tourId)).toEqual(['T1', 'T2']);
+  });
+
+  it('accepts a { tours } payload and keeps only OPEN tours', async () => {
+    mockedGet.mockResolvedValueOnce({
+      success: true,
+      data: { tours: [{ tourId: 'T1', status: 'OPEN' }, { tourId: 'T2', status: 'ACTIVE' }] },
+      timestamp: '',
+    });
+    await expect(getOpenTours()).resolves.toEqual([{ tourId: 'T1', status: 'OPEN' }]);
+  });
+
+  it('throws when the response is not successful', async () => {
+    mockedGet.mockResolvedValueOnce({
+      success: false,
+      error: { code: 'BAD', message: 'Bad response' },
+      timestamp: '',
+    });
+    await expect(getOpenTours()).rejects.toThrow('Bad response');
+  });
+});
+
+// ---------------------------------------------------------------------------
 // getTourDetails
 // ---------------------------------------------------------------------------
 
@@ -183,5 +221,32 @@ describe('getProfileTourParticipations', () => {
     expect(mockedGet).toHaveBeenCalledWith('/v1/profile/P%2F1/tours');
     expect(result.data?.items).toHaveLength(1);
     expect(result.data?.items[0]?.tourId).toBe('T1');
+  });
+});
+
+describe('getRegistrationOpenTours', () => {
+  it('reads the tours open for registration', async () => {
+    mockedGet.mockResolvedValueOnce({
+      success: true,
+      data: { tours: [{ tourId: 'T9', registrationEventId: 'EVT-REG' }], count: 1 },
+      timestamp: '',
+    });
+
+    await expect(getRegistrationOpenTours()).resolves.toEqual([
+      { tourId: 'T9', registrationEventId: 'EVT-REG' },
+    ]);
+    expect(mockedGet).toHaveBeenCalledWith('/v1/tours/registration-open');
+  });
+
+  it('resolves to an empty list and throws on an unsuccessful response', async () => {
+    mockedGet.mockResolvedValueOnce({ success: true, data: { count: 0 }, timestamp: '' });
+    await expect(getRegistrationOpenTours()).resolves.toEqual([]);
+
+    mockedGet.mockResolvedValueOnce({
+      success: false,
+      error: { code: 'INTERNAL_ERROR', message: 'Boom' },
+      timestamp: '',
+    });
+    await expect(getRegistrationOpenTours()).rejects.toThrow('Boom');
   });
 });

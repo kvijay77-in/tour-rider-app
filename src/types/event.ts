@@ -1,8 +1,36 @@
 /** Rider-facing event contracts returned by tour-data-api. */
 
+import type { ActivityInputValue, ApplicantStatus, ParticipantSummary } from './registration';
+
 export type EventType = 'SINGLE' | 'REPEATING';
 export type EventOccurrenceStatus = 'PLANNED' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED';
 export type EventActivityOutcome = 'COMPLETED' | 'OPTED_OUT';
+/** `APPLICANT` events belong to the pre-tour registration journey. */
+export type ParticipantScope = 'TOUR_RIDER' | 'APPLICANT';
+export type ActivityEffect =
+  | 'NONE'
+  | 'CAPTURE_INPUT'
+  | 'CREATE_PARTICIPANT'
+  | 'SET_STATUS'
+  | 'WITHDRAW_PARTICIPANT'
+  | 'ALLOCATE_RIDER_ID';
+export type ActivityInputType = 'TEXT' | 'SELECT' | 'MULTI_SELECT' | 'BOOLEAN' | 'PARTICIPANT_REF';
+
+export interface ActivityInputField {
+  key: string;
+  label: string;
+  type: ActivityInputType;
+  required?: boolean;
+  options?: Array<{ value: string; label: string }>;
+  refAllowedStatuses?: ApplicantStatus[];
+  maxLength?: number;
+}
+
+export interface ActivityDecisionOption {
+  value: string;
+  label: string;
+  targetStatus: ApplicantStatus;
+}
 
 export interface EventVariantOption {
   value: string;
@@ -20,6 +48,13 @@ export interface EventActivity {
   prerequisiteActivityIds?: string[];
   variantOptions?: Array<string | EventVariantOption>;
   notes?: string;
+  effect?: ActivityEffect;
+  decisionOptions?: ActivityDecisionOption[];
+  eligibleStatuses?: ApplicantStatus[];
+  inputFields?: ActivityInputField[];
+  opensOn?: string;
+  closesOn?: string;
+  notifyOnRecordRuleId?: string;
 }
 
 export interface EventDefinition {
@@ -31,6 +66,9 @@ export interface EventDefinition {
   registrationEnabled: boolean;
   selfServiceAllowed?: boolean;
   activities: EventActivity[];
+  participantScope?: ParticipantScope;
+  startDate?: string;
+  endDate?: string;
 }
 
 export interface EventOccurrence {
@@ -39,17 +77,31 @@ export interface EventOccurrence {
   date: string;
   seq: number;
   status: EventOccurrenceStatus;
+  startDate?: string;
+  endDate?: string;
 }
 
 export interface EventBootstrapActivityPermission {
   activityId: string;
   selfServiceAllowed: boolean;
+  opensOn?: string;
+  closesOn?: string;
+  windowOpen?: boolean;
+  /** Option values still offered, keyed by input field key. */
+  enabledInputOptions?: Record<string, string[]>;
+  /** APPLICANT events only: whether the caller's status may record the activity. */
+  eligible?: boolean;
 }
 
 export interface EventBootstrapOccurrence {
   eventId: string;
   occurrenceId: string;
+  status?: EventOccurrenceStatus;
+  startDate?: string;
+  endDate?: string;
   registered?: boolean;
+  /** APPLICANT events only; `null` before pre-registration. */
+  participant?: ParticipantSummary | null;
   activitySelfService?: EventBootstrapActivityPermission[];
 }
 
@@ -85,6 +137,7 @@ export interface SelfEventRecordRequest {
   timestamp?: string;
   outcome?: EventActivityOutcome;
   variantSelected?: string;
+  inputs?: Record<string, ActivityInputValue>;
 }
 
 export interface EventActivityRecord extends EventProgressItem {
@@ -93,4 +146,7 @@ export interface EventActivityRecord extends EventProgressItem {
   method: string;
   outcome: EventActivityOutcome;
   activityName?: string;
+  /** APPLICANT events: the pre-registration ID and the updated application. */
+  participantId?: string;
+  participant?: ParticipantSummary;
 }

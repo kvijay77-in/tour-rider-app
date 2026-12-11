@@ -56,7 +56,6 @@ async function ensureAndroidNotificationChannels(): Promise<void> {
   await Notifications.setNotificationChannelAsync('urgent', {
     name: 'Urgent',
     importance: Notifications.AndroidImportance.MAX,
-    sound: 'default',
     vibrationPattern: [0, 250, 250, 250],
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
   });
@@ -64,7 +63,6 @@ async function ensureAndroidNotificationChannels(): Promise<void> {
   await Notifications.setNotificationChannelAsync('general', {
     name: 'General',
     importance: Notifications.AndroidImportance.DEFAULT,
-    sound: 'default',
   });
 }
 
