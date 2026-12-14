@@ -7,7 +7,9 @@
  * the Review (Dev) profile. Every other email stays on the primary backend.
  *
  * Routing is disabled (fail-safe) unless the reviewer username and the Review
- * pool, client and API URL are all configured. The Test app leaves the
+ * pool, client and API URL are all configured. The payments API URL is optional:
+ * each profile sets it, so an empty review value turns payments off for the
+ * reviewer instead of using the primary payments API. The Test app leaves the
  * EXPO_PUBLIC_REVIEW_* variables unset, so routing is always off there.
  *
  * See docs/design/app-variants-and-environments.md § Runtime routing.
@@ -44,6 +46,10 @@ function getReviewAccessConfig(): ReviewAccessConfig | null {
   const identityPoolId = process.env.EXPO_PUBLIC_REVIEW_AWS_IDENTITY_POOL_ID?.trim() ?? '';
   const apiBaseUrl = process.env.EXPO_PUBLIC_REVIEW_TOUR_DATA_API_BASE_URL?.trim() ?? '';
 
+  // Optional: not one of the values that enable routing.
+  const paymentsApiBaseUrl = (process.env.EXPO_PUBLIC_REVIEW_PAYMENTS_API_BASE_URL?.trim() ?? '')
+    .replace(/\/+$/, '');
+
   if (!username || !cognitoPoolId || !cognitoClientId || !apiBaseUrl) {
     return null;
   }
@@ -57,6 +63,7 @@ function getReviewAccessConfig(): ReviewAccessConfig | null {
       cognitoClientId,
       ...(identityPoolId ? { identityPoolId } : {}),
       apiBaseUrl: apiBaseUrl.replace(/\/+$/, ''),
+      ...(paymentsApiBaseUrl ? { paymentsApiBaseUrl } : {}),
     },
   };
 }
@@ -64,6 +71,8 @@ function getReviewAccessConfig(): ReviewAccessConfig | null {
 function applyProfile(kind: BackendProfileKind, profile: OrganizerConfig): void {
   configureAmplifyForOrganizer(profile);
   setApiBaseUrl(profile.apiBaseUrl);
+  // Always set, so the previous profile's payments URL never carries over.
+  setApiBaseUrl(profile.paymentsApiBaseUrl ?? '', 'payments');
   activeKind = kind;
   logger.info(TAG, `Backend routed to ${kind} profile`);
 }

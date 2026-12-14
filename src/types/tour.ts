@@ -65,6 +65,9 @@ export interface Tour {
   /** Whether registration is open */
   registrationOpen?: boolean;
 
+  /** Whether online payments are enabled for the tour */
+  paymentsEnabled?: boolean;
+
   /** Event used for tour registration */
   registrationEventId?: string;
 

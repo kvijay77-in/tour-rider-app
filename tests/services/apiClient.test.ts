@@ -6,6 +6,7 @@ import {
   ApiError,
   isNetworkError,
   setApiBaseUrl,
+  getApiBaseUrl,
   setApiRequestLoggingControls,
   setAuthTokenProvider,
   setAuthInvalidatedCallback,
@@ -410,4 +411,64 @@ describe('apiClient.delete', () => {
     await apiClient.delete('/v1/resource/1');
     expect(mockFetch.mock.calls[0][1].method).toBe('DELETE');
   });
+});
+
+// ---------------------------------------------------------------------------
+// Named base URLs
+// ---------------------------------------------------------------------------
+
+describe('apiClient named base URLs', () => {
+  const ok = {
+    ok: true,
+    status: 200,
+    json: async () => ({ success: true, timestamp: '2026-01-01T00:00:00Z' }),
+  };
+
+  beforeEach(() => {
+    setApiBaseUrl('https://pay.example.com/', 'payments');
+    mockFetch.mockResolvedValue(ok);
+  });
+
+  it('keeps one URL per API and defaults to main', () => {
+    expect(getApiBaseUrl()).toBe('https://api.example.com');
+    expect(getApiBaseUrl('main')).toBe('https://api.example.com');
+    expect(getApiBaseUrl('payments')).toBe('https://pay.example.com');
+  });
+
+  it('sends each request to the selected API', async () => {
+    await apiClient.get('/v1/resource', { api: 'payments' });
+    await apiClient.get('/v1/resource');
+
+    expect(mockFetch.mock.calls.map(([url]) => url)).toEqual([
+      'https://pay.example.com/v1/resource',
+      'https://api.example.com/v1/resource',
+    ]);
+  });
+
+  it('fails without calling the main API when the payments URL is not configured', async () => {
+    setApiBaseUrl('', 'payments');
+
+    await expect(apiClient.get('/v1/resource', { api: 'payments' })).rejects.toMatchObject({
+      errorCode: 'CONFIG_ERROR',
+      message: expect.stringContaining('EXPO_PUBLIC_PAYMENTS_API_BASE_URL'),
+    });
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('sends the same extra headers on a retry', async () => {
+    mockFetch.mockReset();
+    mockFetch.mockRejectedValueOnce(new TypeError('Network request failed')).mockResolvedValueOnce(ok);
+
+    await apiClient.post('/v1/resource', {}, {
+      api: 'payments',
+      headers: { 'Idempotency-Key': 'key-1' },
+      maxRetries: 1,
+    });
+
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(mockFetch.mock.calls.map(([, options]) => options.headers['Idempotency-Key'])).toEqual([
+      'key-1',
+      'key-1',
+    ]);
+  }, 10000);
 });

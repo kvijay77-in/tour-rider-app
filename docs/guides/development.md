@@ -1,6 +1,6 @@
 # Development guide
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-14_
 
 ## Get started
 
@@ -29,23 +29,30 @@ tour-rider-app/
 │   └── misc/                historical material
 ├── tools/                   operator scripts (backend-config.mjs: EAS sync from SSM)
 ├── src/
-│   ├── components/          checkin, common, events, home, profile, tour
+│   ├── components/          checkin, common, events, home, payments, profile, tour
 │   ├── config/              Amplify, subscription, app variant and reviewer routing
 │   ├── constants/           colors and ride stages
-│   ├── context/             Auth, Rider, Tour, Notification providers
+│   ├── context/             Auth, Rider, Tour, Notification, Payments providers
 │   ├── hooks/               provider access hooks
 │   ├── navigation/          root, auth, drawer, tour, events and registration stacks; legacy MainNavigator
 │   ├── profile-schema/      dynamic form definitions, binding and validation
-│   ├── screens/             auth, checkin, home, notifications, profile, tour, training
+│   ├── screens/             auth, checkin, events, home, notifications, payments, profile, tour, training
 │   ├── services/            API, push and limited local caches
+│   │   └── payments/        integration/ (launcher interface), gateway/<provider>/ (launchers)
 │   ├── types/               domain and navigation types
 │   └── utils/               logging, formatting and validation
 └── tests/                   Jest tests
 ```
 
+The `payments` folders, `PaymentsContext` and `services/payments/` are the [payments design](../design/payments.md)'s structure; they are added as its phases are built.
+
 The auth screens include `EnforcedPasswordChangeScreen`; common components include `SearchableSelectField`, `PasswordInput`, `NotificationBell` and `TestVariantBanner`. `src/services/accountDeletionService.ts` implements Delete my account. `MainNavigator` is a bottom-tab implementation but **not** the active navigator: the root mounts `MainDrawerNavigator` through `AppNavigator`. See [architecture](../design/architecture.md) for reachable screens.
 
 All app data requests use the shared `apiClient` and backend-owned [API contract](https://github.com/kvijay77-in/tour-data-api/blob/main/docs/design/api-reference.md). Caches do not provide a supported offline mode. Use the backend [RBAC source](https://github.com/kvijay77-in/tour-data-api/blob/main/src/layers/common/rbac.py) for permission names. Report proposed changes to the folder structure for review before changing this guide.
+
+## Payments against the Dev backend
+
+Payments has its own API. Set `EXPO_PUBLIC_PAYMENTS_API_BASE_URL` in `.env` to the Dev value of the SSM parameter `/tour-data-api/dev/rider/payments-api-endpoint`; leave it empty to run with payments off. The Dev backend's `MOCK` mode needs no provider account or extra app setting: it returns `mock` sessions for the [mock gateway](../design/payments.md#mock-gateway). The backend must have payments deployed and enabled for the platform and the tour.
 
 ## Local Build Testing
 Use the following commands to test local build with Notification feature.

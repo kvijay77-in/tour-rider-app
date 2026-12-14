@@ -22,28 +22,42 @@ const TAG = 'ApiClient';
 // Configuration
 // ---------------------------------------------------------------------------
 
-/**
- * Initialize API base URL based on subscription mode.
- * - Single-subscription mode: use pre-configured API URL from subscription config
- * - Multi-subscription mode: use environment variable (for dev/test) or set dynamically
- */
-let _apiBaseUrl = isSingleSubscriptionMode()
-  ? subscriptionConfig.organizer?.apiBaseUrl ?? ''
-  : (process.env.EXPO_PUBLIC_TOUR_DATA_API_BASE_URL || '');
+/** Backend APIs the client calls; each has its own base URL. */
+export type ApiName = 'main' | 'payments';
+
+const BASE_URL_ENV_NAMES: Record<ApiName, string> = {
+  main: 'EXPO_PUBLIC_TOUR_DATA_API_BASE_URL',
+  payments: 'EXPO_PUBLIC_PAYMENTS_API_BASE_URL',
+};
 
 /**
- * Set the API base URL at runtime.
+ * Initialize API base URLs based on subscription mode.
+ * - Single-subscription mode: use pre-configured API URLs from subscription config
+ * - Multi-subscription mode: use environment variables (for dev/test) or set dynamically
+ */
+const _apiBaseUrls: Record<ApiName, string> = isSingleSubscriptionMode()
+  ? {
+    main: subscriptionConfig.organizer?.apiBaseUrl ?? '',
+    payments: subscriptionConfig.organizer?.paymentsApiBaseUrl ?? '',
+  }
+  : {
+    main: process.env.EXPO_PUBLIC_TOUR_DATA_API_BASE_URL || '',
+    payments: (process.env.EXPO_PUBLIC_PAYMENTS_API_BASE_URL || '').replace(/\/+$/, ''),
+  };
+
+/**
+ * Set an API base URL at runtime (`main` unless named).
  * Used in multi-subscription mode after invitation validation, and by
  * store-reviewer routing (src/config/reviewAccess.ts) to switch backends.
  */
-export function setApiBaseUrl(url: string): void {
-  _apiBaseUrl = url.replace(/\/+$/, '');
-  logger.info(TAG, `API base URL set to ${_apiBaseUrl}`);
+export function setApiBaseUrl(url: string, name: ApiName = 'main'): void {
+  _apiBaseUrls[name] = url.replace(/\/+$/, '');
+  logger.info(TAG, `API base URL (${name}) set to ${_apiBaseUrls[name]}`);
 }
 
-/** Current API base URL (empty when not configured). */
-export function getApiBaseUrl(): string {
-  return _apiBaseUrl;
+/** Current base URL of an API (empty when not configured). */
+export function getApiBaseUrl(name: ApiName = 'main'): string {
+  return _apiBaseUrls[name];
 }
 
 const DEFAULT_TIMEOUT_MS = 15_000;
@@ -56,6 +70,8 @@ const DEBUG_GET_REQUESTS_DEFAULT = process.env.EXPO_PUBLIC_API_DEBUG_GET === 'tr
 // ---------------------------------------------------------------------------
 
 interface RequestOptions {
+  /** API whose base URL the path is relative to (default `main`) */
+  api?: ApiName;
   /** Query string parameters */
   params?: Record<string, string>;
   /** Additional headers */
@@ -151,15 +167,16 @@ export const setApiRequestLoggingControls = (
 // Internal helpers
 // ---------------------------------------------------------------------------
 
-function buildUrl(path: string, params?: Record<string, string>): string {
-  if (!_apiBaseUrl) {
+function buildUrl(path: string, api: ApiName, params?: Record<string, string>): string {
+  const baseUrl = _apiBaseUrls[api];
+  if (!baseUrl) {
     throw new ApiError(
-      'API base URL is not configured. Set EXPO_PUBLIC_TOUR_DATA_API_BASE_URL in your .env file.',
+      `API base URL is not configured. Set ${BASE_URL_ENV_NAMES[api]} in your .env file.`,
       0,
       'CONFIG_ERROR',
     );
   }
-  const base = _apiBaseUrl.replace(/\/+$/, '');
+  const base = baseUrl.replace(/\/+$/, '');
   const url = new URL(`${base}${path}`);
   if (params) {
     Object.entries(params).forEach(([key, value]) => {
@@ -269,6 +286,7 @@ async function request<T>(
   options: RequestOptions = {},
 ): Promise<ApiResponse<T>> {
   const {
+    api = 'main',
     params,
     headers: extraHeaders,
     signal,
@@ -278,7 +296,7 @@ async function request<T>(
     returnErrorResponseForStatuses = [],
   } = options;
 
-  const url = buildUrl(path, params);
+  const url = buildUrl(path, api, params);
   const headers = await buildHeaders(extraHeaders);
   const debugMethod = shouldDebugMethod(method);
 

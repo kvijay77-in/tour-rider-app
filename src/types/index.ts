@@ -50,6 +50,7 @@ export type {
   ActivityInputType,
   EventActivity,
   EventActivityOutcome,
+  EventActivityPayment,
   EventActivityRecord,
   EventBootstrap,
   EventBootstrapOccurrence,
@@ -64,6 +65,20 @@ export type {
   RiderEventProgress,
   SelfEventRecordRequest,
 } from './event';
+export type {
+  ActivityOrderRequest,
+  ClientOutcome,
+  DisplayStatus,
+  MockPaymentOutcome,
+  OrderStatus,
+  PaymentAttemptSummary,
+  PaymentConfig,
+  PaymentErrorCode,
+  PaymentOrder,
+  PaymentOrderSession,
+  PaymentRefundSummary,
+  PaymentSession,
+} from './payment';
 export type {
   AuthStackParamList,
   MainTabParamList,

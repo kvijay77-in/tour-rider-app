@@ -18,7 +18,7 @@ const PRIMARY = {
   apiBaseUrl: 'https://prod.example.com',
 };
 
-let mockOrganizer: typeof PRIMARY | null = PRIMARY;
+let mockOrganizer: (typeof PRIMARY & { paymentsApiBaseUrl?: string }) | null = PRIMARY;
 
 jest.mock('../../src/config/subscription.config', () => ({
   get subscriptionConfig() {
@@ -29,7 +29,7 @@ jest.mock('../../src/config/amplify', () => ({
   configureAmplifyForOrganizer: (...args: unknown[]) => mockConfigureAmplifyForOrganizer(...args),
 }));
 jest.mock('../../src/services/api/apiClient', () => ({
-  setApiBaseUrl: (...args: unknown[]) => mockSetApiBaseUrl(...args),
+  setApiBaseUrl: (url: string, name = 'main') => mockSetApiBaseUrl(url, name),
 }));
 jest.mock('expo-secure-store', () => mockSecureStore);
 jest.mock('../../src/utils/logger', () => ({
@@ -45,6 +45,7 @@ const REVIEW_ENV = {
   EXPO_PUBLIC_REVIEW_AWS_USER_POOL_WEB_CLIENT_ID: 'dev-client',
   EXPO_PUBLIC_REVIEW_AWS_IDENTITY_POOL_ID: '',
   EXPO_PUBLIC_REVIEW_TOUR_DATA_API_BASE_URL: 'https://dev.example.com/',
+  EXPO_PUBLIC_REVIEW_PAYMENTS_API_BASE_URL: 'https://dev-pay.example.com/',
 };
 
 const originalEnv = process.env;
@@ -79,8 +80,34 @@ describe('reviewAccess', () => {
       apiBaseUrl: 'https://dev.example.com',
     }));
     expect(mockConfigureAmplifyForOrganizer.mock.calls[0][0]).not.toHaveProperty('identityPoolId');
-    expect(mockSetApiBaseUrl).toHaveBeenCalledWith('https://dev.example.com');
+    expect(mockSetApiBaseUrl).toHaveBeenCalledWith('https://dev.example.com', 'main');
     expect(reviewAccess.getActiveBackendKind()).toBe('review');
+  });
+
+  it('switches the payments URL together with the main URL, in both directions', () => {
+    mockOrganizer = { ...PRIMARY, paymentsApiBaseUrl: 'https://prod-pay.example.com' };
+    const reviewAccess = loadModule();
+
+    reviewAccess.routeBackendToReview();
+    expect(mockSetApiBaseUrl.mock.calls).toEqual([
+      ['https://dev.example.com', 'main'],
+      ['https://dev-pay.example.com', 'payments'],
+    ]);
+
+    mockSetApiBaseUrl.mockClear();
+    reviewAccess.routeBackendToPrimary();
+    expect(mockSetApiBaseUrl.mock.calls).toEqual([
+      ['https://prod.example.com', 'main'],
+      ['https://prod-pay.example.com', 'payments'],
+    ]);
+  });
+
+  it('clears the payments URL, and still routes, when the review payments URL is empty', () => {
+    mockOrganizer = { ...PRIMARY, paymentsApiBaseUrl: 'https://prod-pay.example.com' };
+    const reviewAccess = loadModule({ ...REVIEW_ENV, EXPO_PUBLIC_REVIEW_PAYMENTS_API_BASE_URL: '' });
+
+    expect(reviewAccess.routeBackendForLogin('reviewer@example.com')).toBe('review');
+    expect(mockSetApiBaseUrl).toHaveBeenLastCalledWith('', 'payments');
   });
 
   it('keeps other emails on the primary profile without reconfiguring', () => {
@@ -102,7 +129,7 @@ describe('reviewAccess', () => {
     reviewAccess.routeBackendForLogin('rider@example.com');
     expect(mockConfigureAmplifyForOrganizer).toHaveBeenCalledTimes(2);
     expect(mockConfigureAmplifyForOrganizer).toHaveBeenLastCalledWith(PRIMARY);
-    expect(mockSetApiBaseUrl).toHaveBeenLastCalledWith('https://prod.example.com');
+    expect(mockSetApiBaseUrl).toHaveBeenCalledWith('https://prod.example.com', 'main');
 
     reviewAccess.routeBackendToPrimary();
     expect(mockConfigureAmplifyForOrganizer).toHaveBeenCalledTimes(2);

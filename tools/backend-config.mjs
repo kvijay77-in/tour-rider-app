@@ -41,9 +41,13 @@ const PRIMARY = [
 
 /**
  * [EAS name, SSM leaf]; set when present in SSM, removed from EAS when absent.
- * tour-data-api has no identity pool today, so the sync removes this variable (and its REVIEW_ copy).
+ * tour-data-api has no identity pool today, so the sync removes that variable (and its REVIEW_ copy).
+ * The payments endpoint is absent where the backend has no payments stack.
  */
-const OPTIONAL = [['EXPO_PUBLIC_AWS_IDENTITY_POOL_ID', 'identity-pool-id']];
+const OPTIONAL = [
+  ['EXPO_PUBLIC_AWS_IDENTITY_POOL_ID', 'identity-pool-id'],
+  ['EXPO_PUBLIC_PAYMENTS_API_BASE_URL', 'payments-api-endpoint'],
+];
 
 /** EAS environment -> the only branch allowed to write it. */
 const EAS_TARGETS = { preview: { branch: 'develop' }, production: { branch: 'main' } };

@@ -46,6 +46,8 @@ export interface OrganizerConfig {
   identityPoolId?: string;
   /** Base URL for the organizer's tour-data-api instance (without trailing slash) */
   apiBaseUrl: string;
+  /** Base URL of the Payments Rider API (without trailing slash); payments are off without it */
+  paymentsApiBaseUrl?: string;
 }
 
 /**
@@ -75,6 +77,7 @@ export interface SubscriptionConfig {
  * - EXPO_PUBLIC_AWS_USER_POOL_WEB_CLIENT_ID: Cognito Client ID
  * - EXPO_PUBLIC_AWS_IDENTITY_POOL_ID: (Optional) Cognito Identity Pool ID
  * - EXPO_PUBLIC_TOUR_DATA_API_BASE_URL: API base URL
+ * - EXPO_PUBLIC_PAYMENTS_API_BASE_URL: (Optional) Payments Rider API base URL
  */
 function loadSubscriptionConfig(): SubscriptionConfig {
   const mode = (process.env.EXPO_PUBLIC_SUBSCRIPTION_MODE || 'single') as SubscriptionMode;
@@ -95,6 +98,9 @@ function loadSubscriptionConfig(): SubscriptionConfig {
     const cognitoClientId = process.env.EXPO_PUBLIC_AWS_USER_POOL_WEB_CLIENT_ID ?? '';
     const identityPoolId = process.env.EXPO_PUBLIC_AWS_IDENTITY_POOL_ID ?? '';
     const apiBaseUrl = process.env.EXPO_PUBLIC_TOUR_DATA_API_BASE_URL ?? '';
+    const paymentsApiBaseUrl = (process.env.EXPO_PUBLIC_PAYMENTS_API_BASE_URL ?? '')
+      .trim()
+      .replace(/\/+$/, '');
 
     // Validate required fields
     if (!cognitoPoolId || !cognitoClientId || !apiBaseUrl) {
@@ -118,6 +124,7 @@ function loadSubscriptionConfig(): SubscriptionConfig {
         cognitoClientId,
         ...(identityPoolId ? { identityPoolId } : {}),
         apiBaseUrl: apiBaseUrl.replace(/\/+$/, ''), // Remove trailing slashes
+        ...(paymentsApiBaseUrl ? { paymentsApiBaseUrl } : {}),
       },
     };
   }

@@ -81,6 +81,11 @@ export interface EventOccurrence {
   endDate?: string;
 }
 
+export interface EventActivityPayment {
+  amountPaise: number;
+  description: string;
+}
+
 export interface EventBootstrapActivityPermission {
   activityId: string;
   selfServiceAllowed: boolean;
@@ -91,6 +96,8 @@ export interface EventBootstrapActivityPermission {
   enabledInputOptions?: Record<string, string[]>;
   /** APPLICANT events only: whether the caller's status may record the activity. */
   eligible?: boolean;
+  /** Present when the activity is completed by paying. */
+  payment?: EventActivityPayment;
 }
 
 export interface EventBootstrapOccurrence {
@@ -116,8 +123,11 @@ export interface EventProgressItem {
   activityId: string;
   recordId?: string;
   status: EventActivityOutcome | 'FLAGGED' | 'PENDING';
+  /** `PAYMENT` for a record created by an online payment; offline payments use `MANUAL`. */
   method?: string;
   timestamp?: string;
+  /** Present on records created by a payment, online or offline. */
+  paymentOrderId?: string;
 }
 
 export interface EventProgressRegistration {

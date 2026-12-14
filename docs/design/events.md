@@ -24,7 +24,7 @@ The event journey contains no QR scanner, baggage custody action, release workfl
 
 ## Payment activities
 
-A bootstrap activity with a `payment` block (`amountPaise`, `description`) is completed by paying. The full rules are in [Payments](payments.md#when-pay-is-shown).
+An activity whose bootstrap occurrence entry (`activeOccurrences[].activitySelfService[]`) has a `payment` block (`amountPaise`, `description`) is completed by paying. The full rules are in [Payments](payments.md#when-pay-is-shown).
 
 - Event details show the amount, description and payment status. **Pay ₹X** replaces **Mark complete**, under the same occurrence, registration, self-service and window conditions, and only while payments are enabled for the tour; otherwise the activity shows **Pay at the organizer's desk**. **Opt out** is unchanged.
 - A pending payment shows **Check status** and, when allowed, **Resume payment**.
