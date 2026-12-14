@@ -39,6 +39,9 @@ export type MainDrawerParamList = {
   ChangePassword: undefined;
   /** Only registered while more than one tour is active or open. */
   SwitchTour: undefined;
+  /** Only registered while payments can be made or there is history. */
+  /** Without `view`, a `tourId` that is not the tour context asks for All tours. */
+  Payments: { view?: 'thisTour' | 'all'; tourId?: string } | undefined;
 };
 
 /** Event list and details screens. */
@@ -96,6 +99,9 @@ export type AppStackParamList = {
   ChangePassword: undefined;
   /** Forced tour context choice after sign-in when several tours are active. */
   TourSelection: undefined;
+  /** Payment modals above the drawer. */
+  PaymentStatus: { tourId: string; orderId: string };
+  PaymentReceipt: { tourId: string; orderId: string };
   /** Modal of the mock payment gateway; opened only by its launcher. */
   MockUpiApp: {
     launchId: number;

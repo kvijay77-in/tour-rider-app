@@ -6,7 +6,10 @@ import {
   formatEventDateRange,
   getEventActivityActions,
   getEventActivityStatus,
+  getEventRecordLabel,
 } from '../../utils/eventPresentation';
+import { getActivityPaymentRow } from '../../utils/paymentPresentation';
+import { ActivityPayment } from '../payments/ActivityPayment';
 import type {
   EventActivity,
   EventBootstrapActivityPermission,
@@ -14,6 +17,18 @@ import type {
   EventOccurrence,
   EventProgressItem,
 } from '../../types/event';
+import type { PaymentOrder } from '../../types/payment';
+
+export type OccurrencePayments = {
+  /** Online payments are on for the tour; undefined when that is unknown. */
+  enabled: boolean | undefined;
+  /** The rider's orders of the tour. */
+  orders: PaymentOrder[];
+  /** `occurrenceId#activityId` of the payment being started. */
+  busyKey: string | null;
+  onPay: (activityId: string, orderId?: string) => void;
+  onCheckStatus: (orderId: string) => void;
+};
 
 type Props = {
   event: EventDefinition;
@@ -28,6 +43,8 @@ type Props = {
   onUnregister: () => void;
   onRecord: (activity: EventActivity, outcome: 'COMPLETED' | 'OPTED_OUT', variantSelected?: string) => void;
   onCancel: (recordId: string) => void;
+  /** Needed for activities that are completed by paying. */
+  payments?: OccurrencePayments;
 };
 
 function optionValue(option: string | { value: string }): string {
@@ -50,6 +67,7 @@ export function EventOccurrenceCard({
   onUnregister,
   onRecord,
   onCancel,
+  payments,
 }: Props) {
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
   const occurrenceProgress = progress.filter((item) => item.occurrenceId === occurrence.occurrenceId);
@@ -95,6 +113,21 @@ export function EventOccurrenceCard({
             .sort((left, right) => left.sequenceNo - right.sequenceNo)
             .map((activity) => {
               const record = occurrenceProgress.find((item) => item.activityId === activity.activityId);
+              const activityWindow = windowByActivity[activity.activityId];
+              const order = payments?.orders.find((item) => (
+                item.occurrenceId === occurrence.occurrenceId && item.activityId === activity.activityId
+              ));
+              const payment = getActivityPaymentRow({
+                order,
+                record,
+                paymentsEnabled: payments?.enabled === true,
+                occurrenceStatus: occurrence.status,
+                registrationEnabled: event.registrationEnabled,
+                registered,
+                permission: activityWindow,
+                applicantEvent: false,
+              });
+              const recordLabel = getEventRecordLabel(record);
               const actions = getEventActivityActions({
                 activity,
                 occurrenceStatus: occurrence.status,
@@ -103,8 +136,9 @@ export function EventOccurrenceCard({
                 selfServiceAllowed: selfServiceByActivity[activity.activityId] === true,
                 windowOpen: windowByActivity[activity.activityId]?.windowOpen,
                 record,
+                paymentRequired: Boolean(activityWindow?.payment),
+                paymentPending: order?.status === 'IN_PROGRESS',
               });
-              const activityWindow = windowByActivity[activity.activityId];
               const options = activity.variantOptions ?? [];
               const selectionRequired = options.length > 0;
               const selectedVariant = selectedVariants[activity.activityId];
@@ -117,12 +151,25 @@ export function EventOccurrenceCard({
                     </Text>
                     <Text style={styles.activityStatus}>{getEventActivityStatus(record)}</Text>
                   </View>
-                  {record?.method === 'SELF_SERVICE' ? <Text style={styles.selfLabel}>Self</Text> : null}
+                  {recordLabel ? <Text style={styles.selfLabel}>{recordLabel}</Text> : null}
                   {activity.enabled === false ? <Text style={styles.muted}>Unavailable</Text> : null}
                   {occurrence.status === 'ACTIVE' && activityWindow?.windowOpen === false ? (
                     <Text style={styles.muted}>
                       Not open today · {formatEventDateRange(activityWindow.opensOn, activityWindow.closesOn)}
                     </Text>
+                  ) : null}
+                  {payment && activity.enabled !== false ? (
+                    <ActivityPayment
+                      payment={payment}
+                      switchUnknown={payments !== undefined && payments.enabled === undefined}
+                      showReason
+                      busy={payments?.busyKey === `${occurrence.occurrenceId}#${activity.activityId}`}
+                      locked={busy}
+                      onPay={() => payments?.onPay(activity.activityId, order?.orderId)}
+                      onCheckStatus={() => {
+                        if (order) payments?.onCheckStatus(order.orderId);
+                      }}
+                    />
                   ) : null}
                   {selectionRequired && actions.canMarkComplete ? (
                     <View style={styles.optionGroup} accessibilityRole="radiogroup">

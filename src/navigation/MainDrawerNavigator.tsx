@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { COLORS } from '../constants';
 import { useAuth } from '../hooks/useAuth';
+import { usePayments } from '../hooks/usePayments';
 import { useTour } from '../hooks/useTour';
 import { HomeScreen } from '../screens/home/HomeScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
@@ -17,11 +18,13 @@ import { TrainingChallengeScreen } from '../screens/training/TrainingChallengeSc
 import { ChangePasswordScreen } from '../screens/auth/ChangePasswordScreen';
 import { NotificationsScreen } from '../screens/notifications/NotificationsScreen';
 import { SwitchTourScreen } from '../screens/tour/SwitchTourScreen';
+import { PaymentsScreen } from '../screens/payments/PaymentsScreen';
 import { NotificationBell } from '../components/common/NotificationBell';
 import { DrawerContent } from './DrawerContent';
 import { TourStackNavigator } from './TourStackNavigator';
 import { EventsStackNavigator } from './EventsStackNavigator';
 import { RegistrationStackNavigator } from './RegistrationStackNavigator';
+import { isPaymentsMenuVisible } from '../utils/paymentPresentation';
 import type { AppStackParamList, MainDrawerParamList } from '../types/navigation';
 
 const Drawer = createDrawerNavigator<MainDrawerParamList>();
@@ -32,7 +35,13 @@ type MainDrawerNavigatorProps = {
 
 export function MainDrawerNavigator({ route }: MainDrawerNavigatorProps) {
   const { logout } = useAuth();
-  const { contextTours } = useTour();
+  const { activeTour, contextTours } = useTour();
+  const { isConfigured, paymentsEnabledFor, hasHistory } = usePayments();
+  const showPayments = isPaymentsMenuVisible({
+    isConfigured,
+    paymentsEnabled: paymentsEnabledFor(activeTour),
+    hasHistory,
+  });
   // Active and open tours can both be the tour context.
   const canSwitchTour = contextTours.length > 1;
   const successMessage = route?.params?.successMessage;
@@ -120,6 +129,13 @@ export function MainDrawerNavigator({ route }: MainDrawerNavigatorProps) {
           headerShown: false,
         }}
       />
+      {showPayments ? (
+        <Drawer.Screen
+          name="Payments"
+          component={PaymentsScreen}
+          options={{ title: 'Payments' }}
+        />
+      ) : null}
       <Drawer.Screen
         name="ChangePassword"
         component={ChangePasswordScreen}

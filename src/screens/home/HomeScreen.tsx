@@ -15,10 +15,12 @@ import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { ProfileSummaryCard } from '../../components/home/ProfileSummaryCard';
 import { HomeSectionCard } from '../../components/home/HomeSectionCard';
 import { PreRegistrationCard } from '../../components/home/PreRegistrationCard';
+import { PaymentDueCard } from '../../components/payments/PaymentDueCard';
 import { SelfCheckInPanel } from '../../components/checkin/SelfCheckInPanel';
 import { EventRow } from '../../components/events/EventRow';
 import { RideCard, isFutureRide, isTodayRide } from '../../components/tour/RideCard';
 import { useAuth } from '../../hooks/useAuth';
+import { useDueItems } from '../../hooks/useDueItems';
 import { useRider } from '../../hooks/useRider';
 import { useNotifications } from '../../hooks/useNotifications';
 import { usePayments } from '../../hooks/usePayments';
@@ -27,6 +29,7 @@ import { useTourArtifactImages } from '../../hooks/useTourArtifactImages';
 import { loadRiderTours, loadTourEvents } from '../events/riderTours';
 import { getRelativeTime } from '../../utils/dateFormatter';
 import { logger } from '../../utils/logger';
+import { isPaymentsMenuVisible } from '../../utils/paymentPresentation';
 import { isUpcomingTour } from '../../utils/tourStatus';
 import type { EventDefinition } from '../../types/event';
 
@@ -52,7 +55,8 @@ export function HomeScreen({ navigation, route }: Props) {
   const { profile, isLoading } = useRider();
   const { latestItems } = useNotifications();
   const { user } = useAuth();
-  const { refresh: refreshPayments } = usePayments();
+  const { refresh: refreshPayments, isConfigured, paymentsEnabledFor, hasHistory } = usePayments();
+  const { items: dueItems, reload: reloadDueItems } = useDueItems();
   const {
     activeTour,
     activeRides,
@@ -118,13 +122,14 @@ export function HomeScreen({ navigation, route }: Props) {
     setIsRefreshing(true);
     // Not awaited: an unreachable payments API must not hold the spinner.
     void refreshPayments();
+    void reloadDueItems();
     try {
       await loadActiveTour();
       await loadTodaysEvents();
     } finally {
       setIsRefreshing(false);
     }
-  }, [loadActiveTour, loadTodaysEvents, refreshPayments]);
+  }, [loadActiveTour, loadTodaysEvents, refreshPayments, reloadDueItems]);
 
   useEffect(() => {
     const incomingMessage = route?.params?.successMessage;
@@ -141,6 +146,13 @@ export function HomeScreen({ navigation, route }: Props) {
 
     return () => clearTimeout(timer);
   }, [navigation, route?.params?.successMessage]);
+
+  // The card opens Payments, so it shows only while that screen is there.
+  const showDueCard = isPaymentsMenuVisible({
+    isConfigured,
+    paymentsEnabled: paymentsEnabledFor(activeTour),
+    hasHistory,
+  });
 
   if (isLoading && !profile) {
     return <LoadingSpinner message="Loading home..." />;
@@ -165,6 +177,13 @@ export function HomeScreen({ navigation, route }: Props) {
             onPress={() => navigation.navigate('ViewProfile')}
           />
         </View>
+
+        {showDueCard ? (
+          <PaymentDueCard
+            items={dueItems}
+            onPress={() => navigation.navigate('Payments', { view: 'thisTour' })}
+          />
+        ) : null}
 
         {activeTour && isOpenTour ? (
           <PreRegistrationCard

@@ -125,3 +125,23 @@ it('throws ApiError with the backend status and payment code', async () => {
   expect(error).toMatchObject({ statusCode: 409, errorCode: 'ALREADY_PAID', message: 'Already paid' });
   expect(mockFetch).toHaveBeenCalledTimes(1);
 });
+
+it.each([
+  ['a network error', () => mockFetch.mockRejectedValue(new TypeError('Network request failed')), 'NETWORK_ERROR'],
+  ['a gateway error', () => mockFetch.mockResolvedValue({
+    ok: false,
+    status: 502,
+    json: async () => ({ success: false, error: { code: 'PAYMENT_GATEWAY_ERROR', message: 'x' } }),
+  }), 'PAYMENT_GATEWAY_ERROR'],
+])('creates with one retry, under the same key, on %s', async (_name, arrange, code) => {
+  jest.useFakeTimers();
+  arrange();
+
+  const result = createAttempt('T1', 'ord_1', KEY).catch((e: unknown) => e);
+  await jest.advanceTimersByTimeAsync(60_000);
+
+  await expect(result).resolves.toMatchObject({ errorCode: code });
+  expect(mockFetch.mock.calls.map(([, options]) => options.headers['Idempotency-Key'])).toEqual([KEY, KEY]);
+  jest.useRealTimers();
+});
+

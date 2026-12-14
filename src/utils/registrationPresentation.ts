@@ -8,6 +8,8 @@
 
 import { COLORS } from '../constants/colors';
 import { getActivityFormFields } from './activityInputs';
+import { todayUtc } from './dateFormatter';
+import { getActivityPaymentRow, type ActivityPaymentRow } from './paymentPresentation';
 import type {
   EventActivity,
   EventBootstrapActivityPermission,
@@ -15,6 +17,7 @@ import type {
   EventDefinition,
   EventProgressItem,
 } from '../types/event';
+import type { PaymentOrder } from '../types/payment';
 import { TourStatus } from '../types/tour';
 import type { ApplicantStatus, MyApplication, SubmittedInputs } from '../types/registration';
 
@@ -67,6 +70,13 @@ export interface TimelineItem {
   staffHandled: boolean;
   submitted?: SubmittedInputs;
   enabledInputOptions?: Record<string, string[]>;
+  /** Set for an activity that is completed by paying; it then has no `action`. */
+  payment?: ActivityPaymentRow;
+  /** The rider may opt out of a payment activity now. */
+  canOptOut: boolean;
+  optedOut: boolean;
+  /** Its record was created by a payment. */
+  paid: boolean;
 }
 
 /** The activity that creates the application. */
@@ -134,11 +144,6 @@ export function canPreRegister(
   return isAvailableToRider(occurrence, activityPermission(occurrence, entry.activityId));
 }
 
-/** Today's UTC date, the calendar the backend uses for windows. */
-export function todayUtc(now: Date = new Date()): string {
-  return now.toISOString().slice(0, 10);
-}
-
 function timelineState(input: {
   done: boolean;
   inRegistration: boolean;
@@ -186,9 +191,14 @@ export function buildRegistrationTimeline(input: {
   occurrence: EventBootstrapOccurrence | null;
   records: EventProgressItem[];
   application: MyApplication;
+  /** The rider's orders of the tour. */
+  orders?: PaymentOrder[];
+  /** Online payments are on for the tour. */
+  paymentsEnabled?: boolean;
   today?: string;
 }): TimelineItem[] {
   const { tourStatus, event, occurrence, records, application, today = todayUtc() } = input;
+  const { orders = [], paymentsEnabled = false } = input;
   const inRegistration = tourStatus === TourStatus.OPEN;
   const eventRecords = records.filter((record) => record.eventId === event.eventId && record.status !== 'PENDING');
 
@@ -199,7 +209,27 @@ export function buildRegistrationTimeline(input: {
       const permission = activityPermission(occurrence, activity.activityId);
       const activityRecords = eventRecords.filter((record) => record.activityId === activity.activityId);
       const submitted = application.activityInputs?.[activity.activityId];
+      const order = orders.find((item) => (
+        item.occurrenceId === occurrence?.occurrenceId && item.activityId === activity.activityId
+      ));
+      const paidRecord = activityRecords.find((record) => record.paymentOrderId);
+      let payment = getActivityPaymentRow({
+        order,
+        record: paidRecord ?? activityRecords[0],
+        paymentsEnabled,
+        // Outside registration nothing can be paid for.
+        occurrenceStatus: inRegistration ? occurrence?.status : undefined,
+        registrationEnabled: false,
+        registered: false,
+        permission,
+        applicantEvent: true,
+        today,
+      });
+      if (payment?.state.kind === 'desk' && !inRegistration) {
+        payment = { ...payment, state: { kind: 'unavailable', reason: 'closed' } };
+      }
       const done = activityRecords.length > 0
+        || payment?.state.kind === 'paid'
         || submitted !== undefined
         // An application exists, so pre-registration has happened.
         || activity.effect === 'CREATE_PARTICIPANT';
@@ -216,10 +246,19 @@ export function buildRegistrationTimeline(input: {
         state,
         opensOn,
         closesOn,
-        action: available ? actionFor(activity, recordedInOccurrence) : null,
+        action: available && !payment ? actionFor(activity, recordedInOccurrence) : null,
         staffHandled: state === 'open' && permission?.selfServiceAllowed === false,
         submitted,
         enabledInputOptions: permission?.enabledInputOptions,
+        ...(payment ? { payment } : {}),
+        canOptOut: available
+          && Boolean(permission?.payment)
+          && activity.allowOptOut === true
+          && activityRecords.length === 0
+          && order?.status !== 'IN_PROGRESS'
+          && order?.status !== 'PAID',
+        optedOut: Boolean(payment) && activityRecords.some((record) => record.status === 'OPTED_OUT'),
+        paid: paidRecord !== undefined,
       };
     });
 }

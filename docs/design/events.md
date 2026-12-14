@@ -26,10 +26,11 @@ The event journey contains no QR scanner, baggage custody action, release workfl
 
 An activity whose bootstrap occurrence entry (`activeOccurrences[].activitySelfService[]`) has a `payment` block (`amountPaise`, `description`) is completed by paying. The full rules are in [Payments](payments.md#when-pay-is-shown).
 
-- Event details show the amount, description and payment status. **Pay ₹X** replaces **Mark complete**, under the same occurrence, registration, self-service and window conditions, and only while payments are enabled for the tour; otherwise the activity shows **Pay at the organizer's desk**. **Opt out** is unchanged.
+- Event details show the amount, description and payment status. **Pay ₹X** replaces **Mark complete**, under the same occurrence, registration, self-service and window conditions, and only while payments are enabled for the tour; otherwise the activity shows **Pay at the organizer's desk**. While the activity cannot be paid it says **Upcoming**, **Closed** or **Not eligible**. **Opt out** is unchanged, except that it is not offered while a payment is pending.
 - A pending payment shows **Check status** and, when allowed, **Resume payment**.
-- A progress record with `paymentOrderId` shows **Paid** and has no **Cancel**. Its method is `PAYMENT`, or `MANUAL` for a payment the organizers recorded offline.
-- Refresh bootstrap, progress and the tour's orders after a payment or a payment error.
+- A progress record with `paymentOrderId` shows **Paid** (in place of **Self**) and has no **Cancel**. Its method is `PAYMENT`, or `MANUAL` for a payment the organizers recorded offline. A separate status badge appears beside it only when the order says more than Paid (for example Refunded).
+- The row's payment content comes from `getActivityPaymentRow` and is rendered by `components/payments/ActivityPayment`, which My registration uses too. An order of an occurrence that is no longer in the bootstrap shows its status without Pay.
+- Refresh bootstrap, progress and the tour's orders after a payment or a payment error, on focus and on pull-to-refresh.
 
 ## Registration (applicant) events
 
@@ -39,4 +40,4 @@ The Join a Tour screens use the same event endpoints, keyed by the pre-registrat
 - `ActivityInputForm` renders any activity's `inputFields` (`TEXT`, `SELECT`, `MULTI_SELECT`, `BOOLEAN`, `PARTICIPANT_REF`). `src/utils/activityInputs.ts` holds prefill, validation and the self-record body. `variantOptions` are shown as a required choice and sent as `variantSelected`.
 - A `CAPTURE_INPUT` update needs at least one value, because the backend keeps the previous submission when a record carries none.
 - Pre-registration records the `CREATE_PARTICIPANT` activity; withdrawal records `WITHDRAW_PARTICIPANT` after confirmation. `SET_STATUS` and `ALLOCATE_RIDER_ID` are staff-only. Records of these four effects cannot be cancelled.
-- The tour fee and priced add-ons are payment activities. `registrationPresentation` adds their amount and payment status to the timeline and offers **Pay ₹X** or **Opt out** as above. After a payment, **My registration** reloads the application, so a status set by the payment (Tour fee paid) appears.
+- The tour fee and priced add-ons are payment activities. `registrationPresentation` adds their amount and payment status to the timeline and offers **Pay ₹X** or **Opt out** as above; they have no other action. **Opt out** asks for confirmation, because My registration cannot undo it, and the activity then shows **Opted out**. Once the tour is no longer `OPEN`, an unpaid activity shows **Closed**. After a payment, **My registration** reloads the application, so a status set by the payment (Tour fee paid) appears. It takes the tour's payments switch from the tour read with the registration.

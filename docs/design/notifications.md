@@ -31,4 +31,4 @@ flowchart LR
 | `Payments` (`tourId`, `orderId`): payment failed, requested, request cancelled, due reminder | Payments for that tour; the All tours view when it is not the tour context |
 | Anything else, or required params missing | Inbox for push responses; no navigation from the inbox itself |
 
-The two payment targets count as unknown in a build without a payments URL (see [payments](payments.md#base-url-and-configuration)).
+The two payment targets count as unknown in a build without a payments URL (see [payments](payments.md#base-url-and-configuration)). `Payments` also falls back while the menu has no Payments item (see [payments](payments.md#screens-and-navigation)); the screen picks This tour or All tours from the `tourId` it is given.

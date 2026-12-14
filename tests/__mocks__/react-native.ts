@@ -20,6 +20,9 @@ export const Modal = ({ visible, children }: { visible: boolean; children: React
   visible ? React.createElement('Modal', null, children) : null;
 export const TouchableOpacity = 'TouchableOpacity';
 export const ActivityIndicator = 'ActivityIndicator';
+export const Alert = {
+  alert: () => {},
+};
 export const AppState = {
   addEventListener: () => ({ remove: () => {} }),
 };

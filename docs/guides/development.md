@@ -44,7 +44,7 @@ tour-rider-app/
 └── tests/                   Jest tests
 ```
 
-The `payments` folders, `PaymentsContext` and `services/payments/` are the [payments design](../design/payments.md)'s structure; they are added as its phases are built.
+Payment code follows the [payments design](../design/payments.md#modules): `components/payments/`, `screens/payments/`, `context/PaymentsContext.tsx`, the payment hooks in `hooks/` and `services/payments/`.
 
 The auth screens include `EnforcedPasswordChangeScreen`; common components include `SearchableSelectField`, `PasswordInput`, `NotificationBell` and `TestVariantBanner`. `src/services/accountDeletionService.ts` implements Delete my account. `MainNavigator` is a bottom-tab implementation but **not** the active navigator: the root mounts `MainDrawerNavigator` through `AppNavigator`. See [architecture](../design/architecture.md) for reachable screens.
 

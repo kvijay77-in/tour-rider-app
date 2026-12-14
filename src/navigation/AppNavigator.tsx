@@ -23,6 +23,8 @@ import { MainDrawerNavigator } from './MainDrawerNavigator';
 import { ProfileCreationScreen } from '../screens/profile/ProfileCreationScreen';
 import { ChangePasswordScreen } from '../screens/auth/ChangePasswordScreen';
 import { TourSelectionScreen } from '../screens/tour/TourSelectionScreen';
+import { PaymentReceiptScreen } from '../screens/payments/PaymentReceiptScreen';
+import { PaymentStatusScreen } from '../screens/payments/PaymentStatusScreen';
 import { MockUpiAppScreen } from '../services/payments/gateway/mock/MockUpiAppScreen';
 import type { AppStackParamList } from '../types/navigation';
 
@@ -81,10 +83,20 @@ function AuthenticatedStack() {
         ) : null}
         <Stack.Screen name="ProfileCreation" component={ProfileCreationScreen} />
         <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
+        {/* Contained modals, so the TEST strip of the Test app stays above them. */}
+        <Stack.Screen
+          name="PaymentStatus"
+          component={PaymentStatusScreen}
+          options={{ presentation: 'containedModal' }}
+        />
+        <Stack.Screen
+          name="PaymentReceipt"
+          component={PaymentReceiptScreen}
+          options={{ presentation: 'containedModal' }}
+        />
         <Stack.Screen
           name="MockUpiApp"
           component={MockUpiAppScreen}
-          // Contained, so the TEST strip of the Test app stays above it.
           options={{ presentation: 'containedModal' }}
         />
       </Stack.Navigator>

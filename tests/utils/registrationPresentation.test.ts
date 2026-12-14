@@ -180,3 +180,123 @@ it('prefers the backend status label', () => {
   expect(getApplicantStatusPresentation('WAIT_LISTED').label).toBe('Wait-listed');
   expect(getApplicantStatusPresentation('CONFIRMED', 'Accepted').label).toBe('Accepted');
 });
+
+describe('payment activities in the registration timeline', () => {
+  const activity = (activityId: string, extra: object = {}) => ({
+    activityId, name: activityId, sequenceNo: 1, ...extra,
+  });
+  const event = {
+    eventId: 'REG',
+    eventName: 'Registration',
+    participantScope: 'APPLICANT',
+    activities: [activity('FEE'), activity('JERSEY', { allowOptOut: true, sequenceNo: 2 })],
+  } as never;
+  const permission = (activityId: string, extra: object = {}) => ({
+    activityId,
+    selfServiceAllowed: true,
+    windowOpen: true,
+    eligible: true,
+    payment: { amountPaise: 100000, description: `${activityId} payment` },
+    ...extra,
+  });
+  const occurrence = (extra: object = {}) => ({
+    eventId: 'REG',
+    occurrenceId: 'O1',
+    status: 'ACTIVE' as const,
+    activitySelfService: [permission('FEE', extra), permission('JERSEY', extra)],
+  });
+  const order = (status: string, attempt?: string) => ({
+    orderId: 'ord_1',
+    occurrenceId: 'O1',
+    activityId: 'FEE',
+    amountPaise: 120000,
+    status,
+    displayStatus: status,
+    latestAttempt: attempt ? { status: attempt } : null,
+  }) as never;
+  const record = (activityId: string, extra: object = {}) => ({
+    eventId: 'REG', occurrenceId: 'O1', activityId, status: 'COMPLETED' as const, ...extra,
+  });
+  const build = (extra: Partial<Parameters<typeof buildRegistrationTimeline>[0]> = {}) => (
+    buildRegistrationTimeline({
+      tourStatus: TourStatus.OPEN,
+      event,
+      occurrence: occurrence(),
+      records: [],
+      application: { preRegistrationId: 'PRE1' } as never,
+      paymentsEnabled: true,
+      today: '2026-12-05',
+      ...extra,
+    })
+  );
+
+  it('offers Pay, and Opt out only where allowed, never Mark complete', () => {
+    const [fee, jersey] = build();
+
+    expect(fee).toMatchObject({
+      action: null,
+      canOptOut: false,
+      payment: { amountPaise: 100000, description: 'FEE payment', state: { kind: 'payable', retry: false } },
+    });
+    expect(jersey).toMatchObject({ action: null, canOptOut: true });
+  });
+
+  it('sends the rider to the desk when payments are off, keeping Opt out', () => {
+    const [fee, jersey] = build({ paymentsEnabled: false });
+
+    expect(fee!.payment?.state).toEqual({ kind: 'desk' });
+    expect(jersey!.canOptOut).toBe(true);
+  });
+
+  it('offers Resume while pending', () => {
+    const [fee] = build({ orders: [order('IN_PROGRESS', 'PENDING')] });
+
+    expect(fee!.payment).toMatchObject({
+      amountPaise: 120000,
+      state: { kind: 'pending', canResume: true },
+      badge: { orderId: 'ord_1' },
+    });
+  });
+
+  it.each(['PAYMENT', 'MANUAL'])('is done and Paid for a %s record of a payment', (method) => {
+    const [fee] = build({
+      records: [record('FEE', { method, paymentOrderId: 'ord_1' })],
+      orders: [order('PAID')],
+    });
+
+    expect(fee).toMatchObject({ state: 'done', paid: true, canOptOut: false, payment: { state: { kind: 'paid' } } });
+    // The Paid label says it; no second badge.
+    expect(fee!.payment).not.toHaveProperty('badge');
+  });
+
+  it('shows the refund status beside the Paid label', () => {
+    const refunded = { ...(order('PAID') as object), displayStatus: 'REFUNDED' } as never;
+    const [fee] = build({ records: [record('FEE', { paymentOrderId: 'ord_1' })], orders: [refunded] });
+
+    expect(fee!.payment?.badge).toBe(refunded);
+  });
+
+  it('marks an opted-out activity, which is not payable', () => {
+    const [, jersey] = build({ records: [record('JERSEY', { status: 'OPTED_OUT' })] });
+
+    expect(jersey).toMatchObject({
+      state: 'done', optedOut: true, canOptOut: false, payment: { state: { kind: 'recorded' } },
+    });
+  });
+
+  it.each([true, false])('is closed once the tour is not open for registration (payments on: %s)', (on) => {
+    const [fee, jersey] = build({ tourStatus: TourStatus.ACTIVE, paymentsEnabled: on });
+
+    expect(fee).toMatchObject({ state: 'closed', payment: { state: { kind: 'unavailable', reason: 'closed' } } });
+    expect(jersey!.canOptOut).toBe(false);
+  });
+
+  it('cannot be paid while not eligible', () => {
+    const [fee] = build({ occurrence: occurrence({ eligible: false }) });
+
+    expect(fee).toMatchObject({
+      state: 'notEligible',
+      payment: { state: { kind: 'unavailable', reason: 'notEligible' } },
+    });
+  });
+});

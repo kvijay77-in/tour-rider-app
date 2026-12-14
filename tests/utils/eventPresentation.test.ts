@@ -4,6 +4,7 @@ import {
   getEventActivityActions,
   getEventActivityStatus,
   getEventErrorMessage,
+  getEventRecordLabel,
   sortEventToursActiveFirst,
 } from '../../src/utils/eventPresentation';
 import type { EventActivity } from '../../src/types/event';
@@ -115,4 +116,50 @@ it.each([
 
 it('uses the API message when it names the field or ID', () => {
   expect(getEventErrorMessage('PARTICIPANT_REF_NOT_ELIGIBLE', 'P27 is not eligible')).toBe('P27 is not eligible');
+});
+
+describe('payment activities', () => {
+  const activity = { activityId: 'FEE', name: 'Fee', sequenceNo: 1, allowOptOut: true };
+  const open = {
+    activity,
+    occurrenceStatus: 'ACTIVE' as const,
+    registrationEnabled: false,
+    registered: false,
+    selfServiceAllowed: true,
+    paymentRequired: true,
+  };
+  const paidRecord = (method: string) => ({
+    eventId: 'E', occurrenceId: 'O', activityId: 'FEE', recordId: 'r1',
+    status: 'COMPLETED' as const, method, paymentOrderId: 'ord_1',
+  });
+
+  it('never offers Mark complete, and keeps Opt out', () => {
+    expect(getEventActivityActions(open))
+      .toEqual({ canMarkComplete: false, canOptOut: true, canCancel: false });
+  });
+
+  it('offers no Opt out while a payment is pending', () => {
+    expect(getEventActivityActions({ ...open, paymentPending: true }).canOptOut).toBe(false);
+  });
+
+  it.each(['PAYMENT', 'MANUAL'])('shows Paid and no Cancel for a %s record of a payment', (method) => {
+    const record = paidRecord(method);
+
+    expect(getEventActivityActions({ ...open, record }).canCancel).toBe(false);
+    expect(getEventRecordLabel(record)).toBe('Paid');
+  });
+
+  it('keeps Cancel for an opt-out, and Self for self-service records', () => {
+    const optedOut = { ...paidRecord('SELF_SERVICE'), status: 'OPTED_OUT' as const, paymentOrderId: undefined };
+
+    expect(getEventActivityActions({ ...open, record: optedOut }).canCancel).toBe(true);
+    expect(getEventRecordLabel(optedOut)).toBe('Self');
+    expect(getEventRecordLabel({ ...optedOut, method: 'MANUAL' })).toBeNull();
+    expect(getEventRecordLabel(undefined)).toBeNull();
+  });
+
+  it('explains the payment errors of the event API', () => {
+    expect(getEventErrorMessage('PAYMENT_REQUIRED')).toBe('This activity is completed by paying. Refresh and pay.');
+    expect(getEventErrorMessage('PAYMENT_RECORD_NOT_CANCELLABLE')).toBe('A paid record cannot be cancelled.');
+  });
 });

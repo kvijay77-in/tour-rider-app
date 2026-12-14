@@ -83,3 +83,8 @@ export function getRelativeTime(isoDateTime: string): string {
 
   return formatDate(isoDateTime);
 }
+
+/** Today's UTC date, the calendar the backend uses for windows. */
+export function todayUtc(now: Date = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}

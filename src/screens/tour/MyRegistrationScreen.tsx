@@ -3,7 +3,7 @@
  * activities with the actions the backend currently permits.
  */
 
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -15,7 +15,8 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { COLORS } from '../../constants';
 import { Button } from '../../components/common/Button';
@@ -23,6 +24,9 @@ import { Card } from '../../components/common/Card';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { ActivityInputForm } from '../../components/events/ActivityInputForm';
+import { ActivityPayment } from '../../components/payments/ActivityPayment';
+import { usePayments } from '../../hooks/usePayments';
+import { useStartPayment } from '../../hooks/useStartPayment';
 import { submitSelfEventRecord } from '../../services/api/eventApi';
 import {
   buildSelfRecordRequest,
@@ -43,7 +47,7 @@ import {
 } from '../../utils/registrationPresentation';
 import type { TimelineItem } from '../../utils/registrationPresentation';
 import { registrationErrorMessage, requireData, useRegistrationContext } from './registrationData';
-import type { RegistrationStackParamList } from '../../types/navigation';
+import type { AppStackParamList, RegistrationStackParamList } from '../../types/navigation';
 import { TourStatus } from '../../types/tour';
 
 const TAG = 'MyRegistrationScreen';
@@ -56,9 +60,27 @@ type ActivityCardProps = {
   participantIdExample: string;
   busy: boolean;
   onSubmit: (item: TimelineItem, payload: ActivityInputValues) => Promise<boolean>;
+  /** This activity's payment is being started. */
+  paying: boolean;
+  /** Undefined `paymentsEnabled` means it is unknown. */
+  paymentsEnabled: boolean | undefined;
+  onPay: () => void;
+  onCheckStatus: () => void;
+  onOptOut: () => void;
 };
 
-function ActivityCard({ item, participantId, participantIdExample, busy, onSubmit }: ActivityCardProps) {
+function ActivityCard({
+  item,
+  participantId,
+  participantIdExample,
+  busy,
+  onSubmit,
+  paying,
+  paymentsEnabled,
+  onPay,
+  onCheckStatus,
+  onOptOut,
+}: ActivityCardProps) {
   const [values, setValues] = useState<ActivityInputValues | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -66,6 +88,7 @@ function ActivityCard({ item, participantId, participantIdExample, busy, onSubmi
   const { activity, action, submitted, enabledInputOptions } = item;
   const fields = getActivityFormFields(activity);
   const state = getTimelineStatePresentation(item.state);
+  const stateLabel = item.optedOut ? 'Opted out' : state.label;
   const dates = formatEventDateRange(item.opensOn, item.closesOn);
   const submittedLines = describeInputs(fields, submitted?.inputs);
   const dropped = values ? getUnavailableSelections(fields, submitted?.inputs, enabledInputOptions) : [];
@@ -98,12 +121,29 @@ function ActivityCard({ item, participantId, participantIdExample, busy, onSubmi
     <Card style={styles.card}>
       <View style={styles.row}>
         <Text style={styles.activityName}>{activity.name}</Text>
-        <StatusBadge status={state.label} color={state.color} />
+        <StatusBadge status={stateLabel} color={state.color} />
       </View>
+      {item.paid ? <Text style={styles.paid}>Paid</Text> : null}
       {dates ? <Text style={styles.meta}>{dates}</Text> : null}
       {activity.notes ? <Text style={styles.meta}>{activity.notes}</Text> : null}
       {item.staffHandled ? <Text style={styles.meta}>Handled by the organizers.</Text> : null}
       {submittedLines.map((line) => <Text key={line} style={styles.submitted}>{line}</Text>)}
+
+      {item.payment ? (
+        <ActivityPayment
+          payment={item.payment}
+          switchUnknown={paymentsEnabled === undefined}
+          busy={paying}
+          locked={busy}
+          onPay={onPay}
+          onCheckStatus={onCheckStatus}
+        />
+      ) : null}
+      {item.canOptOut ? (
+        <View style={styles.form}>
+          <Button title="Opt out" variant="secondary" onPress={onOptOut} disabled={busy} />
+        </View>
+      ) : null}
 
       {action && values ? (
         <View style={styles.form}>
@@ -150,9 +190,47 @@ export function MyRegistrationScreen({ route, navigation }: Props) {
   const { tourId } = route.params;
   const { data, loading, refreshing, error, refresh, reload } = useRegistrationContext(tourId);
   const [busy, setBusy] = useState(false);
+  const appNavigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
+  const { paymentsEnabledFor, ordersFor, refreshTourPayments } = usePayments();
+  // The tour is read with the registration, so its payments switch is current.
+  const paymentsEnabled = data ? paymentsEnabledFor(data.tour) : undefined;
+  // A payment can change the application status (Tour fee paid).
+  const { pay, busyKey } = useStartPayment(useCallback(() => void reload(), [reload]));
+
+  useFocusEffect(useCallback(() => {
+    void refreshTourPayments(tourId);
+  }, [refreshTourPayments, tourId]));
+
+  const onRefresh = () => {
+    void refreshTourPayments(tourId);
+    refresh();
+  };
+
+  const payActivity = (item: TimelineItem) => {
+    if (!data?.event || !data.occurrence) return;
+    const { activityId } = item.activity;
+    const orderId = item.payment && ordersFor(tourId).find((order) => (
+      order.occurrenceId === data.occurrence?.occurrenceId && order.activityId === activityId
+    ))?.orderId;
+    void pay(activityId, orderId
+      ? { tourId, orderId }
+      : {
+        tourId,
+        activity: { eventId: data.event.eventId, occurrenceId: data.occurrence.occurrenceId, activityId },
+      });
+  };
+
+  const checkStatus = (item: TimelineItem) => {
+    const orderId = item.payment?.badge?.orderId;
+    if (orderId) appNavigation.navigate('PaymentStatus', { tourId, orderId });
+  };
 
   /** Records the activity, then refreshes. Resolves to whether it was recorded. */
-  const record = async (item: TimelineItem, payload: ActivityInputValues): Promise<boolean> => {
+  const record = async (
+    item: TimelineItem,
+    payload: ActivityInputValues,
+    outcome?: 'OPTED_OUT',
+  ): Promise<boolean> => {
     if (!data?.event || !data.occurrence) return false;
     const { eventId } = data.event;
     const { occurrenceId } = data.occurrence;
@@ -162,7 +240,10 @@ export function MyRegistrationScreen({ route, navigation }: Props) {
         tourId,
         eventId,
         occurrenceId,
-        buildSelfRecordRequest(item.activity.activityId, payload),
+        {
+          ...buildSelfRecordRequest(item.activity.activityId, payload),
+          ...(outcome ? { outcome } : {}),
+        },
       ));
       await reload();
       return true;
@@ -194,6 +275,17 @@ export function MyRegistrationScreen({ route, navigation }: Props) {
     });
   };
 
+  const confirmOptOut = (item: TimelineItem) => {
+    Alert.alert(
+      `Opt out of ${item.activity.name}?`,
+      'To undo this, contact the organizers.',
+      [
+        { text: 'Keep', style: 'cancel' },
+        { text: 'Opt out', style: 'destructive', onPress: () => void record(item, {}, 'OPTED_OUT') },
+      ],
+    );
+  };
+
   if (loading) {
     return (
       <SafeAreaView style={styles.safeArea}>
@@ -213,6 +305,8 @@ export function MyRegistrationScreen({ route, navigation }: Props) {
       occurrence: data.occurrence,
       records: data.records,
       application,
+      orders: ordersFor(tourId),
+      paymentsEnabled: paymentsEnabled === true,
     })
     : [];
 
@@ -222,7 +316,7 @@ export function MyRegistrationScreen({ route, navigation }: Props) {
         <ScrollView
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
           {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
           {data ? <Text style={styles.title}>{data.tour.name}</Text> : null}
@@ -259,8 +353,13 @@ export function MyRegistrationScreen({ route, navigation }: Props) {
                   item={item}
                   participantId={application.preRegistrationId}
                   participantIdExample={getParticipantIdExample(data.tour.idSequenceConfig?.PRE_REGISTRATION)}
-                  busy={busy}
+                  busy={busy || busyKey !== null}
                   onSubmit={submit}
+                  paying={busyKey === item.activity.activityId}
+                  paymentsEnabled={paymentsEnabled}
+                  onPay={() => payActivity(item)}
+                  onCheckStatus={() => checkStatus(item)}
+                  onOptOut={() => confirmOptOut(item)}
                 />
               ))}
             </>
@@ -282,6 +381,7 @@ const styles = StyleSheet.create({
   idLine: { color: COLORS.textPrimary, fontSize: 16, fontWeight: '600', marginTop: 8 },
   meta: { color: COLORS.textSecondary, fontSize: 13, marginTop: 4 },
   submitted: { color: COLORS.textPrimary, fontSize: 14, marginTop: 6 },
+  paid: { alignSelf: 'flex-start', color: COLORS.success, fontSize: 12, fontWeight: '700', marginTop: 4 },
   form: { marginTop: 12 },
   buttons: { gap: 8 },
   error: { color: COLORS.danger, fontSize: 14, marginBottom: 8 },

@@ -23,9 +23,12 @@ function encode(value: string): string {
   return encodeURIComponent(value);
 }
 
-/** Request options for a create call; apiClient retries send the same key. */
+/**
+ * Request options for a create call. The one retry sends the same key; more
+ * would keep the rider waiting before a rate limit or gateway error shows.
+ */
 function withIdempotencyKey(idempotencyKey: string) {
-  return { ...PAYMENTS, headers: { 'Idempotency-Key': idempotencyKey } };
+  return { ...PAYMENTS, maxRetries: 1, headers: { 'Idempotency-Key': idempotencyKey } };
 }
 
 export async function getPaymentConfig(): Promise<ApiResponse<PaymentConfig>> {
@@ -67,11 +70,12 @@ export async function createAttempt(
 export async function getOrder(
   tourId: string,
   orderId: string,
+  options: { maxRetries?: number } = {},
 ): Promise<ApiResponse<{ order: PaymentOrder }>> {
   logger.debug(TAG, `Fetching payment order ${orderId}`);
   return apiClient.get<{ order: PaymentOrder }>(
     `/v1/tours/${encode(tourId)}/payments/orders/${encode(orderId)}`,
-    PAYMENTS,
+    { ...PAYMENTS, ...options },
   );
 }
 

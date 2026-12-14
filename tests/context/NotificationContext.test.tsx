@@ -26,6 +26,8 @@ jest.mock('../../src/services/push/pushService', () => ({
   unregisterPushTokenForCurrentUser: jest.fn(),
 }));
 
+jest.mock('../../src/services/api/apiClient', () => ({ getApiBaseUrl: jest.fn(() => '') }));
+
 jest.mock('../../src/navigation/navigationRef', () => ({
   navigationRef: {
     isReady: jest.fn(() => false),

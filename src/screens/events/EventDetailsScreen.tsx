@@ -9,11 +9,14 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect } from '@react-navigation/native';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { COLORS } from '../../constants';
 import { EventOccurrenceCard } from '../../components/events/EventOccurrenceCard';
+import { usePayments } from '../../hooks/usePayments';
+import { useStartPayment } from '../../hooks/useStartPayment';
+import { useTourPaymentSwitch } from '../../hooks/useTourPaymentSwitch';
 import {
   cancelSelfEventRecord,
   getEvent,
@@ -36,7 +39,7 @@ import type {
   EventProgressItem,
   RiderEventProgress,
 } from '../../types/event';
-import type { EventsStackParamList } from '../../types/navigation';
+import type { AppStackParamList, EventsStackParamList } from '../../types/navigation';
 
 const TAG = 'EventDetailsScreen';
 
@@ -64,6 +67,9 @@ export function EventDetailsScreen({ route }: Props) {
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const appNavigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
+  const { ordersFor, refreshTourPayments } = usePayments();
+  const { enabledFor, reload: reloadSwitch } = useTourPaymentSwitch([tourId]);
 
   const loadData = useCallback(async (showLoading = true) => {
     if (showLoading) setLoading(true);
@@ -98,7 +104,19 @@ export function EventDetailsScreen({ route }: Props) {
 
   useFocusEffect(useCallback(() => {
     void loadData();
-  }, [loadData]));
+    void refreshTourPayments(tourId);
+  }, [loadData, refreshTourPayments, tourId]));
+
+  const { pay, busyKey } = useStartPayment(useCallback(() => {
+    void reloadSwitch();
+    void loadData(false);
+  }, [loadData, reloadSwitch]));
+
+  const onRefresh = useCallback(() => {
+    void refreshTourPayments(tourId);
+    void reloadSwitch();
+    void loadData(false);
+  }, [loadData, refreshTourPayments, reloadSwitch, tourId]);
 
   const bootstrapOccurrences = bootstrap?.activeOccurrences ?? [];
   const sortedActivities = useMemo(
@@ -153,7 +171,7 @@ export function EventDetailsScreen({ route }: Props) {
     <SafeAreaView style={styles.safeArea}>
       <ScrollView
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void loadData(false)} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
         {event ? (
@@ -195,7 +213,19 @@ export function EventDetailsScreen({ route }: Props) {
                   progress={occurrenceProgress}
                   selfServiceByActivity={permissions}
                   windowByActivity={windows}
-                  busy={busy}
+                  busy={busy || busyKey !== null}
+                  payments={{
+                    enabled: enabledFor(tourId),
+                    orders: ordersFor(tourId),
+                    busyKey,
+                    onPay: (activityId, orderId) => void pay(
+                      `${occurrence.occurrenceId}#${activityId}`,
+                      orderId
+                        ? { tourId, orderId }
+                        : { tourId, activity: { eventId, occurrenceId: occurrence.occurrenceId, activityId } },
+                    ),
+                    onCheckStatus: (orderId) => appNavigation.navigate('PaymentStatus', { tourId, orderId }),
+                  }}
                   onRegister={() => void performAction(() => registerForOccurrence(tourId, eventId, occurrence.occurrenceId))}
                   onUnregister={() => void performAction(() => unregisterFromOccurrence(tourId, eventId, occurrence.occurrenceId))}
                   onRecord={(activity, outcome, variantSelected) => submitRecord(occurrence.occurrenceId, activity, outcome, variantSelected)}

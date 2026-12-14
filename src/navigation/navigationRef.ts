@@ -8,5 +8,5 @@ import type { AppStackParamList, MainDrawerParamList } from '../types/navigation
  * JoinTour → MyRegistration), and the payment modals above the drawer.
  */
 export const navigationRef = createNavigationContainerRef<
-  MainDrawerParamList & Pick<AppStackParamList, 'MockUpiApp'>
+  MainDrawerParamList & Pick<AppStackParamList, 'PaymentStatus' | 'PaymentReceipt' | 'MockUpiApp'>
 >();

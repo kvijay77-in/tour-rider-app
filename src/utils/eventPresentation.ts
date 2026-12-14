@@ -30,6 +30,10 @@ export function getEventActivityActions(input: {
   /** Backend-calculated activity window flag; absent means no restriction. */
   windowOpen?: boolean;
   record?: EventProgressItem;
+  /** The activity is completed by paying, so it is never marked complete. */
+  paymentRequired?: boolean;
+  /** A payment is in progress: opting out is not offered meanwhile. */
+  paymentPending?: boolean;
 }): EventActivityActions {
   const active = input.occurrenceStatus === 'ACTIVE';
   const participationAllowed = !input.registrationEnabled || input.registered;
@@ -40,9 +44,10 @@ export function getEventActivityActions(input: {
   const canAdd = permitted && input.windowOpen !== false && !hasRecord;
 
   return {
-    canMarkComplete: canAdd,
-    canOptOut: canAdd && input.activity.allowOptOut === true,
-    canCancel: permitted && hasRecord && Boolean(input.record?.recordId),
+    canMarkComplete: canAdd && !input.paymentRequired,
+    canOptOut: canAdd && input.activity.allowOptOut === true && !input.paymentPending,
+    // A record created by a payment cannot be cancelled.
+    canCancel: permitted && hasRecord && Boolean(input.record?.recordId) && !input.record?.paymentOrderId,
   };
 }
 
@@ -60,6 +65,13 @@ export function formatEventDateRange(start?: string, end?: string): string {
   if (!first) return '';
   const last = end || first;
   return first === last ? formatEventDate(first) : `${formatEventDate(first)} – ${formatEventDate(last)}`;
+}
+
+/** The badge of a record: how it was made. */
+export function getEventRecordLabel(record?: EventProgressItem): 'Paid' | 'Self' | null {
+  // Offline payments are recorded as MANUAL, so the order ID decides.
+  if (record?.paymentOrderId) return 'Paid';
+  return record?.method === 'SELF_SERVICE' ? 'Self' : null;
 }
 
 export function getEventActivityStatus(record?: EventProgressItem): string {
@@ -85,6 +97,8 @@ const EVENT_ERROR_MESSAGES: Record<string, string> = {
   VARIANT_OPTION_REQUIRED: 'Choose an option before marking this activity complete.',
   INVALID_VARIANT_OPTION: 'That option is no longer available. Refresh and choose again.',
   OPT_OUT_NOT_ALLOWED: 'Opting out is not available for this activity.',
+  PAYMENT_REQUIRED: 'This activity is completed by paying. Refresh and pay.',
+  PAYMENT_RECORD_NOT_CANCELLABLE: 'A paid record cannot be cancelled.',
   ACTIVITY_WINDOW_CLOSED: 'This activity is not open today.',
   TOUR_NOT_IN_REGISTRATION: 'This tour is not accepting registration activities.',
   TOUR_UNAVAILABLE: 'This tour is currently unavailable. Contact the organizers.',
