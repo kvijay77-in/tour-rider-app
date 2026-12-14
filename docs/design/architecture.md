@@ -42,7 +42,7 @@ flowchart TD
     Drawer -. "above the drawer" .-> Modals["Modal screens: PaymentStatus, PaymentReceipt, MockUpiApp"]
 ```
 
-Context providers own session, rider profile, tour context and inbox state; hooks in `src/hooks/` expose them to screens. Services in `src/services/api/` use the shared API client for authenticated requests and errors. SQLite stores limited profile definitions, the active tour snapshot and past tours with their rides; this is caching, **not an offline feature**. Screens refresh from the server as appropriate. Payment data is never cached. See [profile schema](profile-schema.md), [notifications](notifications.md) and [payments](payments.md).
+Context providers own session, rider profile, tour context, payment and inbox state; hooks in `src/hooks/` expose them to screens. Services in `src/services/api/` use the shared API client for authenticated requests and errors. SQLite stores limited profile definitions, the active tour snapshot and past tours with their rides; this is caching, **not an offline feature**. Screens refresh from the server as appropriate. Payment data is never cached. See [profile schema](profile-schema.md), [notifications](notifications.md) and [payments](payments.md).
 
 ## Tour context
 

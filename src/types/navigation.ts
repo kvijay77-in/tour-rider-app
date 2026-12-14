@@ -96,6 +96,13 @@ export type AppStackParamList = {
   ChangePassword: undefined;
   /** Forced tour context choice after sign-in when several tours are active. */
   TourSelection: undefined;
+  /** Modal of the mock payment gateway; opened only by its launcher. */
+  MockUpiApp: {
+    launchId: number;
+    merchantDisplayName: string;
+    title: string;
+    amountPaise: number;
+  };
 };
 
 /**

@@ -29,6 +29,8 @@ export interface ButtonProps {
   disabled?: boolean;
   /** Show a loading spinner instead of the title */
   loading?: boolean;
+  /** Spoken name, when the title alone does not say what the button does */
+  accessibilityLabel?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -41,6 +43,7 @@ function ButtonInner({
   variant = 'primary',
   disabled = false,
   loading = false,
+  accessibilityLabel,
 }: ButtonProps) {
   const isDisabled = disabled || loading;
 
@@ -63,6 +66,7 @@ function ButtonInner({
       disabled={isDisabled}
       activeOpacity={0.7}
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: isDisabled }}
     >
       {loading ? (

@@ -1,10 +1,12 @@
 import { createNavigationContainerRef } from '@react-navigation/native';
 
-import type { MainDrawerParamList } from '../types/navigation';
+import type { AppStackParamList, MainDrawerParamList } from '../types/navigation';
 
 /**
  * Global navigation ref, typed against the drawer routes that notification
  * deep links target (Notifications, ViewProfile, Tour → RideDetails,
- * JoinTour → MyRegistration).
+ * JoinTour → MyRegistration), and the payment modals above the drawer.
  */
-export const navigationRef = createNavigationContainerRef<MainDrawerParamList>();
+export const navigationRef = createNavigationContainerRef<
+  MainDrawerParamList & Pick<AppStackParamList, 'MockUpiApp'>
+>();

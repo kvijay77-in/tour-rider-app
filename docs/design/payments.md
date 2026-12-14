@@ -39,7 +39,7 @@ flowchart LR
   A -->|Payments Rider API| BE[(Backend)]
 ```
 
-**Dependency rule.** Foundation imports only the Integration interface and its types. Gateway modules register themselves in the registry, and the Mock UPI app screen lives in the mock's folder because it is provider-specific.
+**Dependency rule.** Foundation imports only the Integration interface and its types. `integration/index.ts` registers the gateway launchers. The Mock UPI app screen lives in the mock's folder because it is provider-specific; `AppNavigator` mounts it. Gateway modules may use shared utilities such as the amount formatter.
 
 ## Base URL and configuration
 
@@ -69,8 +69,10 @@ Payment calls go to the **Payments Rider API**, which has its own base URL and t
 | `ordersFor(tourId)`, `refreshTourPayments(tourId)` | Orders of a tour that is not the tour context (Join a Tour, All tours). The refresh also reloads the history check, and is what runs after a payment |
 | `refresh()` | Reloads the configuration, history check and tour orders (pull-to-refresh) |
 
-- The configuration, history check and tour orders load after sign-in, on a tour context change and on pull-to-refresh (Home, Events, Payments). Tour orders and the history check reload after a payment.
-- A configuration error means payments are off. It is logged and never blocks the app.
+- The configuration, history check and tour orders load after sign-in (once the rider has a profile and the tour context is resolved), on a tour context change and on pull-to-refresh (Home, Events, Payments). Tour orders and the history check reload after a payment.
+- A tour context change clears the loaded orders before the new tour's are read.
+- A configuration error means payments are off. A failed history check or order read keeps what was already loaded. Both are logged and never block the app; the pull-to-refresh spinner does not wait for them.
+- A tour's `paymentsEnabled` arrives with the tour data, so it changes when the tour is reloaded, not on `refresh()`.
 - State is in memory only and is cleared on sign-out and account deletion.
 
 ## API adapter
@@ -78,7 +80,7 @@ Payment calls go to the **Payments Rider API**, which has its own base URL and t
 `paymentsApi` offers `getPaymentConfig`, `createActivityOrder`, `createAttempt`, `getOrder`, `listTourPayments`, `listAllPayments` and `simulateMockOutcome`, with errors as `ApiError`.
 
 - `listAllPayments` is paged (`limit`, `nextToken`); Payments loads further pages on request.
-- Order and attempt creation send an `Idempotency-Key`: a UUID v4 from `newIdempotencyKey()` (`src/utils/idempotency.ts`, using `crypto.getRandomValues`). One key is created per rider action and reused only for network retries of that action.
+- Order and attempt creation send an `Idempotency-Key`: a UUID v4 from `newIdempotencyKey()` (`src/utils/idempotency.ts`, using `crypto.getRandomValues`). One key is created per rider action and reused only for `apiClient`'s automatic retries of that action (network errors, timeouts, 429 and 5xx).
 - The app sends which activity to pay for, never an amount.
 
 ## Launcher interface
@@ -92,7 +94,7 @@ interface PaymentLauncher {
 
 - `LaunchContext` carries `tourId`, `orderId`, `title`, `amountPaise` and `merchantDisplayName`. `session.payload` is passed to the launcher unchanged.
 - `ClientOutcome` is `SUCCESS`, `FAILURE`, `PENDING`, `CANCELLED` or `UNKNOWN`. It is only a hint: the result shown to the rider is always the server's order status.
-- `integration/index.ts` registers the available launchers. `getLauncher(provider)` throws `UnsupportedPaymentProviderError` for an unknown provider, and the app shows **Please update the app to pay**.
+- The rest of the app imports from `integration/index.ts`, which registers the available launchers (`registerLauncher`), so they are all in place when one is looked up. `getLauncher(provider)` throws `UnsupportedPaymentProviderError` for an unknown provider, and the app shows **Please update the app to pay**.
 
 ## Pay flow
 
@@ -141,7 +143,7 @@ Both call `POST /v1/tours/{tourId}/payments/orders/{orderId}/attempts` with a ne
 
 ## When Pay is shown
 
-`paymentPresentation` implements this as pure functions. Due items (Payments and Home) come from the unfiltered event bootstrap, which includes `APPLICANT` events, together with rider progress and the tour's orders. The order for an activity is the one in the tour's orders with the same `occurrenceId` and `activityId`.
+`paymentPresentation` implements this as pure functions. Due items (Payments and Home) come from the unfiltered event bootstrap, which includes `APPLICANT` events, together with rider progress and the tour's orders. A bootstrap activity's `payment` block is on the occurrence's entry for it (`activeOccurrences[].activitySelfService[]`). The order for an activity is the one in the tour's orders with the same `occurrenceId` and `activityId`.
 
 ```mermaid
 flowchart TD
@@ -171,7 +173,7 @@ flowchart TD
 | `displayStatus` `REFUNDED`, `PARTLY_REFUNDED` | Refunded, Partly refunded |
 | `EXPIRED`, `CANCELLED`, `REVERSED` | Expired, Cancelled, Reversed |
 
-Amounts are integers in paise, shown in rupees with Indian grouping (for example `₹1,23,456.50`).
+Amounts are integers in paise, shown by `formatPaise` in rupees with Indian grouping and two decimals (for example `₹1,23,456.50`).
 
 ## Status polling
 
@@ -212,8 +214,18 @@ Payment notifications open the Receipt or Payments screen; see [Notifications](n
 ## Mock gateway
 
 - The `mock` launcher opens **Mock UPI app**, a full-screen modal labelled **MOCK – no real money** with the merchant name, title, amount and accessible choices: Success, Failure, Pending, Cancel and Timeout.
-- A choice calls `POST /v1/payments/mock/simulate` (`SUCCESS`, `FAILURE`, `PENDING`, `CANCEL`, `TIMEOUT`) and maps to a `ClientOutcome`. If the call fails the outcome is `UNKNOWN`.
-- Closing the screen without a choice returns `CANCELLED` and sends nothing, so the attempt stays pending and can be resumed.
+- A choice closes the screen, then the launcher calls `POST /v1/payments/mock/simulate` and maps the choice to a `ClientOutcome`. If the call fails the outcome is `UNKNOWN`.
+
+| Choice | Simulated `outcome` | `ClientOutcome` |
+|---|---|---|
+| Success | `SUCCESS` | `SUCCESS` |
+| Failure | `FAILURE` | `FAILURE` |
+| Pending | `PENDING` | `PENDING` |
+| Cancel | `CANCEL` | `CANCELLED` |
+| Timeout | `TIMEOUT` (the attempt expires) | `FAILURE` |
+
+- **Close**, Android back or sign-out leaves the screen without a choice: `CANCELLED`, and nothing is sent, so the attempt stays pending and can be resumed. **Cancel** is different: it fails the attempt.
+- The screen returns the choice to the launcher with `completeMockPayment(launchId, choice)`; route parameters carry only what it shows. It is a contained modal, so the Test app's TEST strip stays visible.
 - The mock ships in the Test and Production builds, because the store reviewer uses the dev backend. It runs only when the session says `provider = mock`, which a production backend never returns.
 
 ## Real provider
