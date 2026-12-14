@@ -1,6 +1,6 @@
 # App variants and environments (Test / Production)
 
-_Last updated: 2026-11-20_
+_Last updated: 2026-12-14_
 
 Status: **Approved — implemented in tour-rider-app** (tour-mgmt-app follows the same design separately).
 
@@ -78,12 +78,18 @@ Both variants of an app can be installed side by side on the same device. They h
 |---|---|---|
 | `EXPO_PUBLIC_AWS_REGION`, `EXPO_PUBLIC_AWS_USER_POOL_ID`, `EXPO_PUBLIC_AWS_USER_POOL_WEB_CLIENT_ID` | Dev | Prod |
 | `EXPO_PUBLIC_TOUR_DATA_API_BASE_URL` | Dev | Prod |
+| `EXPO_PUBLIC_PAYMENTS_API_BASE_URL` (optional) | Dev | Prod |
 | `EXPO_PUBLIC_AWS_IDENTITY_POOL_ID` | not set (the backend has no identity pool) | not set |
 | `EXPO_PUBLIC_REVIEW_USERNAME` | not set | reviewer email (GitHub variable `REVIEW_USERNAME`) |
 | `EXPO_PUBLIC_REVIEW_AWS_*`, `EXPO_PUBLIC_REVIEW_TOUR_DATA_API_BASE_URL` | not set | Dev |
+| `EXPO_PUBLIC_REVIEW_PAYMENTS_API_BASE_URL` (optional) | not set | Dev |
 | `GOOGLE_SERVICES_JSON` (file, secret) | `.dev` Firebase file | prod Firebase file |
 
 The deploy workflow writes every row except `GOOGLE_SERVICES_JSON` from tour-data-api's SSM handover on each run. `APP_VARIANT`, `EXPO_PUBLIC_SUBSCRIPTION_MODE`, `EXPO_PUBLIC_LOG_LEVEL`, `EXPO_PUBLIC_API_DEBUG_GET` and, when used, `EXPO_PUBLIC_ORGANIZER_ID` and `EXPO_PUBLIC_ORGANIZER_NAME` are set by the `eas.json` profile, not the EAS environment. `EXPO_PUBLIC_*` values are embedded in the binary. They are public identifiers, **never secrets**.
+
+The two payments variables come from the SSM parameter `payments-api-endpoint`. It is absent where the backend has no payments stack; the variable is then not set and the app treats payments as off.
+
+Both variants include the **mock payment launcher**, because the store reviewer uses the Dev backend from the Production app. It runs only when the backend returns a `mock` session, which a Prod backend never does (see [payments](payments.md#mock-gateway)).
 
 ## 6. Runtime routing
 
@@ -98,7 +104,7 @@ The deploy workflow writes every row except `GOOGLE_SERVICES_JSON` from tour-dat
 | `logout` | Unregister push → `signOut` → clear `review.active` → primary. |
 | `UserAlreadyAuthenticatedException` during sign-in | Sign out and retry once. |
 
-`apiClient` keeps its module-level initialisation from the subscription config. `setApiBaseUrl()` / `getApiBaseUrl()` allow runtime changes.
+`apiClient` keeps its module-level initialisation from the subscription config. `setApiBaseUrl()` / `getApiBaseUrl()` allow runtime changes. There are two named base URLs, `main` and `payments`; applying a profile sets both. A missing review payments URL does not disable routing: it clears the payments URL for the reviewer, so payments are off.
 
 ## 7. TEST banner
 

@@ -1,6 +1,6 @@
 # Notifications design
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-14_
 
 `NotificationProvider` is the source for the inbox, unread badge and latest Home items; `useNotifications` exposes it to `NotificationBell`, `HomeScreen` and `NotificationsScreen`. The service reads notifications and unread counts through the shared authenticated client and marks all as read. If notification endpoints are unavailable (404/501), the context hides the badge without a noisy error.
 
@@ -27,4 +27,8 @@ flowchart LR
 | `TOUR` | Tour |
 | `RIDE_DETAILS` (`rideId`) | Ride details |
 | `TourRegistration`, and `RiderTours` from older rules | Join a Tour → My registration, with the tour list underneath |
+| `PaymentReceipt` (`tourId`, `orderId`): payment succeeded, refund processed | Payment receipt |
+| `Payments` (`tourId`, `orderId`): payment failed, requested, request cancelled, due reminder | Payments for that tour; the All tours view when it is not the tour context |
 | Anything else, or required params missing | Inbox for push responses; no navigation from the inbox itself |
+
+The two payment targets count as unknown in a build without a payments URL (see [payments](payments.md#base-url-and-configuration)).

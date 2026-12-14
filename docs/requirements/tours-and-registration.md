@@ -1,6 +1,6 @@
 # Tours and registration
 
-_Last updated: 2026-12-11_
+_Last updated: 2026-12-13_
 
 ## Available in the current navigation
 
@@ -36,7 +36,7 @@ The backend lifecycle is `PLANNING` → `PROVISIONING` → `OPEN` → `ACTIVE` �
 
 The tour has not started. The rider's pre-registration (pre-registration ID and status, from `GET /v1/tours/{tourId}/applicants/me`) takes the place of the Rider ID enrollment.
 
-- **Home** shows a **Pre-registration** card instead of the tour cards (Today's ride, Today's events, Training Challenge, Tour and self-check-in): the tour, its dates, and either the pre-registration ID, status and Rider ID (once allocated) with **View my registration**, or **View tour and pre-register** when the rider has not applied.
+- **Home** shows a **Payment due** card for open payment requests and unpaid open payment activities (see [Payments](payments.md)), and a **Pre-registration** card instead of the tour cards (Today's ride, Today's events, Training Challenge, Tour and self-check-in): the tour, its dates, and either the pre-registration ID, status and Rider ID (once allocated) with **View my registration**, or **View tour and pre-register** when the rider has not applied.
 - **Tour** lists the tour's published rides. Check-in is not offered.
 - **Events** lists the tour's registration events; each opens the rider's registration (or the tour details when not applied) in Join a Tour.
 - **Check-In** states that the tour has not started; self-check-in is not shown.
@@ -52,9 +52,11 @@ The drawer offers **Join a Tour**. It works for tours that are open for registra
 - **Pre-register** states that this is an expression of interest, not a guaranteed place, collects the entry activity's inputs if any, and then shows the issued pre-registration ID. Experience and medical details are not asked here; they belong to the rider profile.
 - **My registration** shows the status, the pre-registration ID, the Rider ID once allocated, and the registration activities in order with their dates and state: Done, Open, Upcoming, Closed or Not eligible. Open activities that riders cannot record are marked as handled by the organizers.
 - For eligible, open, self-service activities the rider can choose a roommate by pre-registration ID, opt in to add-ons (only the options still offered), and **Withdraw** after a confirmation. The latest submitted values are shown and can be resubmitted while the activity is open. An update with no values is not accepted; the rider asks the organizers to remove a choice.
+- The tour fee and each priced add-on are payment activities. **My registration** shows their amounts and payment status, and offers **Pay ₹X** (or **Opt out** for an optional add-on) as described in [Payments](payments.md). Paying the tour fee moves the status to Tour fee paid. When payments are off for the tour, these activities show **Pay at the organizer's desk**.
+- Withdrawal does not refund payments; the rider contacts the organizers.
 - Withdrawal is final: a withdrawn rider cannot pre-register again for the same tour.
 
-Statuses are Pre-registered, Confirmed, Wait-listed, Not accepted, Tour fee paid, Registered and Withdrawn. Organizers make every decision, record the fee payment and allocate Rider IDs. Once the rider is Registered and the tour becomes active, the tour appears in the app like any other active tour.
+Statuses are Pre-registered, Confirmed, Wait-listed, Not accepted, Tour fee paid, Registered and Withdrawn. Organizers make every decision and allocate Rider IDs. The rider pays the tour fee in the app, or the organizers record an offline payment. Once the rider is Registered and the tour becomes active, the tour appears in the app like any other active tour.
 
 ## Implemented screens not currently linked into navigation
 

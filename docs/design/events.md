@@ -1,6 +1,6 @@
 # Events design
 
-_Last updated: 2026-12-11_
+_Last updated: 2026-12-14_
 
 The Rider App uses the event endpoints in the tour-data-api Rider API. `eventApi` owns typed calls and URL encoding; `EventsScreen` groups a rider's tour participations with the active tour first, then links to upcoming and past tours (`RiderTourList`); `EventDetailsScreen` loads the selected event, occurrences, bootstrap, and rider progress. The Events stack is mounted as a drawer destination next to Tour.
 
@@ -22,6 +22,15 @@ The event journey contains no QR scanner, baggage custody action, release workfl
 
 `windowOpen: false` hides Mark complete and Opt out; cancelling an existing record is not window-bound. `loadTourEvents` drops `participantScope = APPLICANT` events, so the Events and Home lists show tour events only.
 
+## Payment activities
+
+A bootstrap activity with a `payment` block (`amountPaise`, `description`) is completed by paying. The full rules are in [Payments](payments.md#when-pay-is-shown).
+
+- Event details show the amount, description and payment status. **Pay ₹X** replaces **Mark complete**, under the same occurrence, registration, self-service and window conditions, and only while payments are enabled for the tour; otherwise the activity shows **Pay at the organizer's desk**. **Opt out** is unchanged.
+- A pending payment shows **Check status** and, when allowed, **Resume payment**.
+- A progress record with `paymentOrderId` shows **Paid** and has no **Cancel**. Its method is `PAYMENT`, or `MANUAL` for a payment the organizers recorded offline.
+- Refresh bootstrap, progress and the tour's orders after a payment or a payment error.
+
 ## Registration (applicant) events
 
 The Join a Tour screens use the same event endpoints, keyed by the pre-registration ID for progress. For `APPLICANT` events the bootstrap also returns the caller's `participant`, and per activity `eligible` and `enabledInputOptions`.
@@ -30,3 +39,4 @@ The Join a Tour screens use the same event endpoints, keyed by the pre-registrat
 - `ActivityInputForm` renders any activity's `inputFields` (`TEXT`, `SELECT`, `MULTI_SELECT`, `BOOLEAN`, `PARTICIPANT_REF`). `src/utils/activityInputs.ts` holds prefill, validation and the self-record body. `variantOptions` are shown as a required choice and sent as `variantSelected`.
 - A `CAPTURE_INPUT` update needs at least one value, because the backend keeps the previous submission when a record carries none.
 - Pre-registration records the `CREATE_PARTICIPANT` activity; withdrawal records `WITHDRAW_PARTICIPANT` after confirmation. `SET_STATUS` and `ALLOCATE_RIDER_ID` are staff-only. Records of these four effects cannot be cancelled.
+- The tour fee and priced add-ons are payment activities. `registrationPresentation` adds their amount and payment status to the timeline and offers **Pay ₹X** or **Opt out** as above. After a payment, **My registration** reloads the application, so a status set by the payment (Tour fee paid) appears.

@@ -1,8 +1,8 @@
 # Rider app architecture
 
-_Last updated: 2026-12-11_
+_Last updated: 2026-12-14_
 
-The Expo/React Native app targets iOS and Android; it has no supported Rider web client. Amplify Auth handles sign-in to the rider Cognito User Pool owned and managed by [tour-data-api](https://github.com/kvijay77-in/tour-data-api/blob/main/docs/guides/deployment.md). The app calls the tour-data-api API Gateway HTTP API (**RiderApi**) through `src/services/api/apiClient.ts`, with a rider-pool JWT authorizer. The backend owns AWS infrastructure, contracts and permissions; see its [API reference](https://github.com/kvijay77-in/tour-data-api/blob/main/docs/design/api-reference.md) and [RBAC source](https://github.com/kvijay77-in/tour-data-api/blob/main/src/layers/common/rbac.py). Rider check-in presentation interprets backend-resolved ride `selfService` and record metadata; it does not duplicate authorization or persist action eligibility locally.
+The Expo/React Native app targets iOS and Android; it has no supported Rider web client. Amplify Auth handles sign-in to the rider Cognito User Pool owned and managed by [tour-data-api](https://github.com/kvijay77-in/tour-data-api/blob/main/docs/guides/deployment.md). The app calls the tour-data-api API Gateway HTTP API (**RiderApi**) through `src/services/api/apiClient.ts`, with a rider-pool JWT authorizer. Payment calls go through the same client to a second base URL, the **Payments Rider API**, with the same token (see [payments](payments.md#base-url-and-configuration)). The backend owns AWS infrastructure, contracts and permissions; see its [API reference](https://github.com/kvijay77-in/tour-data-api/blob/main/docs/design/api-reference.md) and [RBAC source](https://github.com/kvijay77-in/tour-data-api/blob/main/src/layers/common/rbac.py). Rider check-in presentation interprets backend-resolved ride `selfService` and record metadata; it does not duplicate authorization or persist action eligibility locally.
 
 ```mermaid
 flowchart LR
@@ -13,9 +13,12 @@ flowchart LR
     Client --> Gateway["tour-data-api API Gateway HTTP API (RiderApi)"]
     Pool -- "JWT verified by rider-pool authorizer" --> Gateway
     Gateway --> Backend["Backend services and storage (backend-owned)"]
+    Client --> Payments["Payments Rider API (own base URL)"]
+    Pool -- "JWT verified by rider-pool authorizer" --> Payments
+    Payments --> Backend
 ```
 
-`RootNavigator` selects `AuthNavigator` or `AppNavigator`. `AppNavigator` provides `RiderContext`, `TourContext`, and `NotificationContext` around a profile gate, a tour context gate and `MainDrawerNavigator`. The active drawer shows the current tour's name above its items and contains Home, View Profile, Notifications, Training Challenge, Tour, Switch Tour (only while more than one tour is active or open), Events, Join a Tour, and Change Password; `TourStackNavigator` contains TourRides, RideDetails, and the parameterized CheckInStatus screen, while `EventsStackNavigator` contains the event list and event details. Home and CheckInStatus reuse `SelfCheckInPanel` for today's ride. `MainNavigator` is a legacy bottom-tab implementation **not used** by the active root. `RegistrationStackNavigator` contains the registration screens (see [Tour registration](#tour-registration)). The tour dashboard screen remains unmounted.
+`RootNavigator` selects `AuthNavigator` or `AppNavigator`. `AppNavigator` provides `RiderContext`, `TourContext`, `PaymentsContext`, and `NotificationContext` around a profile gate, a tour context gate and `MainDrawerNavigator`. The active drawer shows the current tour's name above its items and contains Home, View Profile, Notifications, Training Challenge, Tour, Switch Tour (only while more than one tour is active or open), Events, Join a Tour, Payments (see [when it is shown](payments.md#screens-and-navigation)), and Change Password; `TourStackNavigator` contains TourRides, RideDetails, and the parameterized CheckInStatus screen, while `EventsStackNavigator` contains the event list and event details. Home and CheckInStatus reuse `SelfCheckInPanel` for today's ride. `MainNavigator` is a legacy bottom-tab implementation **not used** by the active root. `RegistrationStackNavigator` contains the registration screens (see [Tour registration](#tour-registration)). The `PaymentStatus`, `PaymentReceipt` and `MockUpiApp` screens are modals above the drawer. The tour dashboard screen remains unmounted.
 
 ```mermaid
 flowchart TD
@@ -35,9 +38,11 @@ flowchart TD
     Drawer --> Events["EventsStackNavigator: tour-grouped list → event details"]
     Drawer --> Switch["Switch Tour (several active tours only)"]
     Drawer --> Join["RegistrationStackNavigator: open tours → tour details → pre-register → my registration"]
+    Drawer --> Pay["Payments: due and history"]
+    Drawer -. "above the drawer" .-> Modals["Modal screens: PaymentStatus, PaymentReceipt, MockUpiApp"]
 ```
 
-Context providers own session, rider profile, tour context and inbox state; hooks in `src/hooks/` expose them to screens. Services in `src/services/api/` use the shared API client for authenticated requests and errors. SQLite stores limited profile definitions, the active tour snapshot and past tours with their rides; this is caching, **not an offline feature**. Screens refresh from the server as appropriate. See [profile schema](profile-schema.md) and [notifications](notifications.md).
+Context providers own session, rider profile, tour context and inbox state; hooks in `src/hooks/` expose them to screens. Services in `src/services/api/` use the shared API client for authenticated requests and errors. SQLite stores limited profile definitions, the active tour snapshot and past tours with their rides; this is caching, **not an offline feature**. Screens refresh from the server as appropriate. Payment data is never cached. See [profile schema](profile-schema.md), [notifications](notifications.md) and [payments](payments.md).
 
 ## Tour context
 
