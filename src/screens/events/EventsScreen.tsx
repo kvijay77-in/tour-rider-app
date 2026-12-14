@@ -15,6 +15,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { COLORS } from '../../constants';
 import { EventRow, LinkRow } from '../../components/events/EventRow';
 import { useAuth } from '../../hooks/useAuth';
+import { usePayments } from '../../hooks/usePayments';
 import { useTour } from '../../hooks/useTour';
 import { ApiError } from '../../services/api/apiClient';
 import { logger } from '../../utils/logger';
@@ -37,6 +38,7 @@ function errorText(error: unknown): string {
  */
 export function EventsScreen() {
   const { user } = useAuth();
+  const { refresh: refreshPayments } = usePayments();
   const { activeTour, enrollment, application } = useTour();
   const navigation = useNavigation<NativeStackNavigationProp<EventsStackParamList>>();
   const isOpenTour = Boolean(activeTour && isUpcomingTour(activeTour));
@@ -108,6 +110,11 @@ export function EventsScreen() {
       : { screen: 'RegistrationTourDetails', params: { tourId }, initial: false });
   }, [application, navigation]);
 
+  const onRefresh = useCallback(() => {
+    void refreshPayments();
+    void loadEvents(false);
+  }, [loadEvents, refreshPayments]);
+
   useFocusEffect(useCallback(() => {
     void loadEvents();
   }, [loadEvents]));
@@ -124,7 +131,7 @@ export function EventsScreen() {
     <SafeAreaView style={styles.safeArea}>
       <ScrollView
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void loadEvents(false)} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
         {activeTour && isOpenTour ? (

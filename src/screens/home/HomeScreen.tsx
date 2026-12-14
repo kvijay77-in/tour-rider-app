@@ -21,6 +21,7 @@ import { RideCard, isFutureRide, isTodayRide } from '../../components/tour/RideC
 import { useAuth } from '../../hooks/useAuth';
 import { useRider } from '../../hooks/useRider';
 import { useNotifications } from '../../hooks/useNotifications';
+import { usePayments } from '../../hooks/usePayments';
 import { useTour } from '../../hooks/useTour';
 import { useTourArtifactImages } from '../../hooks/useTourArtifactImages';
 import { loadRiderTours, loadTourEvents } from '../events/riderTours';
@@ -51,6 +52,7 @@ export function HomeScreen({ navigation, route }: Props) {
   const { profile, isLoading } = useRider();
   const { latestItems } = useNotifications();
   const { user } = useAuth();
+  const { refresh: refreshPayments } = usePayments();
   const {
     activeTour,
     activeRides,
@@ -114,13 +116,15 @@ export function HomeScreen({ navigation, route }: Props) {
 
   const onRefresh = useCallback(async () => {
     setIsRefreshing(true);
+    // Not awaited: an unreachable payments API must not hold the spinner.
+    void refreshPayments();
     try {
       await loadActiveTour();
       await loadTodaysEvents();
     } finally {
       setIsRefreshing(false);
     }
-  }, [loadActiveTour, loadTodaysEvents]);
+  }, [loadActiveTour, loadTodaysEvents, refreshPayments]);
 
   useEffect(() => {
     const incomingMessage = route?.params?.successMessage;

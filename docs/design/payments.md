@@ -66,7 +66,8 @@ Payment calls go to the **Payments Rider API**, which has its own base URL and t
 | `paymentsEnabledFor(tour)` | `isConfigured`, `config.enabled` and `tour.paymentsEnabled` |
 | `hasHistory` | `GET /v1/payments/me?limit=1` returned an order or a `nextToken` |
 | `tourPayments` | The tour context's orders, from `GET /v1/tours/{tourId}/payments/me` |
-| `ordersFor(tourId)`, `refreshTourPayments(tourId)` | Orders of a tour that is not the tour context (Join a Tour, All tours) |
+| `ordersFor(tourId)`, `refreshTourPayments(tourId)` | Orders of a tour that is not the tour context (Join a Tour, All tours). The refresh also reloads the history check, and is what runs after a payment |
+| `refresh()` | Reloads the configuration, history check and tour orders (pull-to-refresh) |
 
 - The configuration, history check and tour orders load after sign-in, on a tour context change and on pull-to-refresh (Home, Events, Payments). Tour orders and the history check reload after a payment.
 - A configuration error means payments are off. It is logged and never blocks the app.

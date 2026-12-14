@@ -13,6 +13,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { RiderProvider } from '../context/RiderContext';
 import { TourProvider } from '../context/TourContext';
 import { NotificationProvider } from '../context/NotificationContext';
+import { PaymentsProvider } from '../context/PaymentsContext';
 import { useAuth } from '../hooks/useAuth';
 import { useRider } from '../hooks/useRider';
 import { useTour } from '../hooks/useTour';
@@ -103,9 +104,11 @@ export function AppNavigator() {
   return (
     <RiderProvider>
       <TourProvider>
-        <NotificationProvider>
-          <AuthenticatedStack />
-        </NotificationProvider>
+        <PaymentsProvider>
+          <NotificationProvider>
+            <AuthenticatedStack />
+          </NotificationProvider>
+        </PaymentsProvider>
       </TourProvider>
     </RiderProvider>
   );
