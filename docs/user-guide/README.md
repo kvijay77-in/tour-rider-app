@@ -1,6 +1,6 @@
 # Rider's guide
 
-_Last updated: 2026-12-11_
+_Last updated: 2026-12-14_
 
 Welcome! This guide helps you find your way around the rider app on iOS and Android. If you help test the app, you may have two apps installed: **Tour Rider (Test)** shows an orange **TEST** strip at the top of every screen and uses test data only, while **Tour Rider** is the live app for the real tour. Your tour organizer can tell you where to get the app and which account to use.
 
@@ -30,7 +30,7 @@ If your profile is missing or needs more information, the app opens the profile 
 
 ## Home and your tours
 
-Home shows your profile card, a **Tour** card, a **Training Challenge** card and your latest notifications. When you are enrolled on the active tour and a ride is scheduled for today, Home also shows the **Today's ride check-in** panel. Tap **Tour** or choose it from the menu to see your current tour, if available, then upcoming tours and past tours. Use the tour selector to find a tour, then tap a ride to see its details. If you have not been enrolled, you may see “No tours available right now” or no active tour.
+Home shows your profile card, a **Tour** card, a **Training Challenge** card and your latest notifications. When you have something to pay, a **Payment due** card lists it; tap it to open [Payments](#payments). When you are enrolled on the active tour and a ride is scheduled for today, Home also shows the **Today's ride check-in** panel. Tap **Tour** or choose it from the menu to see your current tour, if available, then upcoming tours and past tours. Use the tour selector to find a tour, then tap a ride to see its details. If you have not been enrolled, you may see “No tours available right now” or no active tour.
 
 The ride details show the planned route, distance, expected times and stages such as **Start**, **Pit Stop** and **Finish**. When your organizer uploads a tour elevation image, it appears above the selected tour's ride list. Home's Tour and Training Challenge images also come from the active tour's uploads. Images require an internet connection; use **Retry** if loading fails. An upcoming or past tour can also be selected to view its rides and available tour elevation image. An upcoming tour's rides can still change. A past tour marked **Cancelled** did not take place.
 
@@ -60,10 +60,11 @@ Open the menu and tap **Join a Tour** to see the tours that are open for registr
 
 1. **Find a tour.** Tap it to see its dates, description and the registration period.
 2. **Pre-register.** Tap **Pre-register**, answer any questions and confirm. You get a **pre-registration ID** (for example P12). This tells the organizers you are interested; it does not yet guarantee a place.
-3. **Follow your status.** Open **My registration** to see your status and the steps with their dates. Steps marked **Handled by the organizers**, such as confirming your place or recording your fee payment, need nothing from you in the app.
-4. **Pick a roommate** when that step is open: enter the other rider's pre-registration ID and submit. You can change it while the step is open.
-5. **Choose add-ons** when that step is open. The organizers tell you how to pay for them. To remove your last remaining choice, contact the organizers.
-6. **Withdraw** if you can no longer take part. This cannot be undone, and you cannot pre-register for the same tour again.
+3. **Follow your status.** Open **My registration** to see your status and the steps with their dates. Steps marked **Handled by the organizers**, such as confirming your place, need nothing from you in the app.
+4. **Pay the tour fee** when that step is open: tap **Pay** beside it (see [Payments](#payments)). If it says **Pay at the organizer's desk**, pay the organizers instead; they record it for you.
+5. **Pick a roommate** when that step is open: enter the other rider's pre-registration ID and submit. You can change it while the step is open.
+6. **Choose add-ons** when that step is open. An add-on with a price shows **Pay**, and you can **Opt out** of an optional one you do not want. Opting out here cannot be undone in the app; contact the organizers. For add-ons without a price, submit your choice; to remove your last remaining choice, contact the organizers.
+7. **Withdraw** if you can no longer take part. This cannot be undone, and you cannot pre-register for the same tour again. Withdrawing does not refund what you have paid; ask the organizers.
 
 When the organizers give you a **Rider ID**, you are registered. Until the tour starts, you can find it under **Upcoming Tours** on the **Tour** screen. Pull down to refresh if your status looks out of date.
 
@@ -72,7 +73,7 @@ You can pre-register, change your choices or withdraw only while the tour is ope
 | Status | What it means |
 |---|---|
 | Pre-registered | Waiting for the organizers to review |
-| Confirmed | Your place is accepted; pay the tour fee as instructed |
+| Confirmed | Your place is accepted; pay the tour fee in **My registration**, or as the organizers instruct |
 | Wait-listed | You may be accepted later if a place opens |
 | Not accepted | You are not taking part, unless the organizers say otherwise |
 | Tour fee paid | Payment recorded; roommate and add-on choices may open |
@@ -80,6 +81,49 @@ You can pre-register, change your choices or withdraw only while the tour is ope
 | Withdrawn | You left the registration |
 
 > 📸 **Screenshot:** Join a Tour and My registration
+
+## Payments
+
+When your organizer has turned payments on, you can pay the tour fee, add-ons, paid activities and payment requests with UPI in the app. You need an internet connection.
+
+**Where to pay.** Tap **Pay** beside an activity in **Events** or **My registration**, or open **Payments** from the menu. **Payments** appears in the menu when you can pay for your current tour, or you have paid before.
+
+```mermaid
+flowchart LR
+    Pay["Tap Pay ₹"] --> UPI["Complete it in your UPI app"]
+    UPI --> Status["Payment status"]
+    Status -->|Paid| Receipt["View receipt"]
+    Status -->|Failed| Retry["Tap Retry"]
+    Status -->|Still processing| Later["Wait, or Check again"]
+```
+
+**After you tap Pay** the app hands you to your UPI app. Come back when you are done. **Payment status** then checks with the organizer's system for up to about two minutes. Only that result counts: what your UPI app says may arrive earlier.
+
+- **Paid:** your payment was received. Tap **View receipt** if you want it.
+- **Payment failed:** no money was taken for that attempt. Tap **Retry**.
+- **Still processing:** the app says "We are confirming your payment. You will be notified." You can leave the screen; tap **Check again** later, or look in **Payments**.
+- **Resume payment:** if you left your UPI app without paying, this opens the same payment again. **Resume only if you did not complete the payment in your UPI app.** If money left your account but the app still shows **Pending**, wait, and contact your organizer if it does not change.
+
+**The Payments screen** has two views, **This tour** and **All tours**.
+
+- **Due** lists what you have to pay, including requests from your organizer with a **Pay by** date. A payment already started shows **Check status**.
+- **History** lists your other payments. Tap one for its receipt: what it was for, the amount, the tour, the date, the UPI reference (UTR), the masked UPI ID you paid from, and any refunds.
+
+| Status | What it means |
+|---|---|
+| Due | Not paid yet |
+| Pending | Started, not yet confirmed |
+| Failed – retry | The last attempt did not go through |
+| Paid | Received |
+| Partly refunded, Refunded | The organizers returned some or all of it |
+| Expired, Cancelled | A request that can no longer be paid |
+| Reversed | The payment was taken back by the bank or provider; contact your organizer |
+
+If you see **Pay at the organizer's desk**, payments in the app are off for that tour. Pay the organizers; once they record it, it shows **Paid**. You can still read your history and receipts. Refunds are arranged by the organizers. The app does not keep your payment details on your phone.
+
+**Testing the app?** In **Tour Rider (Test)** a **Mock UPI app** screen marked **MOCK – no real money** replaces your UPI app. Choose **Success**, **Failure**, **Pending**, **Cancel** or **Timeout** to try each result. **Close** leaves the payment unfinished so that you can try **Resume payment**.
+
+> 📸 **Screenshot:** Payments, Payment status and receipt
 
 ## Check-in status and history
 
@@ -99,7 +143,9 @@ After Quit Riding is recorded, the app hides the other check-in actions. Contact
 
 Choose **Events** from the menu to see the events of your active tour, with links to your **Upcoming tours** and **Past tours**. Tour registration is not listed here; use **Join a Tour**. Each event shows its type, location and whether registration is required. Open an event to see its activities and scheduled occurrences.
 
-When registration is required, each occurrence shows whether you are registered. You can **Register** or **Un-register** only while the occurrence is **Planned**. When registration is not enabled, all tour riders participate. For an **Active** occurrence, the app shows each activity as **Pending**, **Complete** or **Opted out**. Where the organizers allow self-service, you can mark an activity complete, select a required option, or opt out when that activity permits it. Your own self-service records are labelled **Self**. You can cancel an eligible record and repeat the activity after the refreshed status allows it. The event team may need to resolve sequence or prerequisite restrictions.
+When registration is required, each occurrence shows whether you are registered. You can **Register** or **Un-register** only while the occurrence is **Planned**. When registration is not enabled, all tour riders participate. For an **Active** occurrence, the app shows each activity as **Pending**, **Complete** or **Opted out**. Where the organizers allow self-service, you can mark an activity complete, select a required option, or opt out when that activity permits it. Your own self-service records are labelled **Self**. You can cancel an eligible record and repeat the activity after the refreshed status allows it.
+
+Some activities are completed by paying. They show the price and, instead of **Mark complete**, a **Pay** button (or **Pay at the organizer's desk**). Once paid they are labelled **Paid** and cannot be cancelled. See [Payments](#payments). The event team may need to resolve sequence or prerequisite restrictions.
 
 Event participation requires an internet connection. Baggage handling and baggage reconciliation are staff functions and are not available in the rider app.
 
@@ -111,7 +157,7 @@ The Tour Documents section includes the **Rider docket** when uploaded by your o
 
 ## Notifications and training
 
-Home shows your latest notifications. Tap **Open notifications inbox**, the bell at the top, or **Notifications** in the menu to see more. Opening the inbox marks notifications as read. On a phone you may be asked for permission to show alerts; you can still read the inbox if you decline. If there is nothing new, the inbox may be empty.
+Home shows your latest notifications. Tap **Open notifications inbox**, the bell at the top, or **Notifications** in the menu to see more. Opening the inbox marks notifications as read. Tapping a payment notification opens its receipt or **Payments**. On a phone you may be asked for permission to show alerts; you can still read the inbox if you decline. If there is nothing new, the inbox may be empty.
 
 The **Training Challenge** card and menu item open a “Coming soon” page. Tracking your training in the app is not available yet.
 
@@ -119,7 +165,7 @@ The **Training Challenge** card and menu item open a “Coming soon” page. Tra
 
 ## Menu and sign out
 
-Open the menu to see your current tour and find **Home**, **View Profile**, **Notifications**, **Training Challenge**, **Tour**, **Switch Tour** (when more than one tour is running or open for registration), **Events**, **Join a Tour** and **Change Password**. Use **Log out** in the menu or the sign-out icon in the top bar when you are finished, especially on a shared device.
+Open the menu to see your current tour and find **Home**, **View Profile**, **Notifications**, **Training Challenge**, **Tour**, **Switch Tour** (when more than one tour is running or open for registration), **Events**, **Join a Tour**, **Payments** (when available) and **Change Password**. Use **Log out** in the menu or the sign-out icon in the top bar when you are finished, especially on a shared device.
 
 > 📸 **Screenshot:** Drawer menu
 
@@ -140,5 +186,11 @@ Deleting your account removes your sign-in only. Your tour records held by your 
 **I cannot see my tour or rides.** Make sure you are signed into the right account and ask your organizer whether your place has been confirmed. You can pull down to refresh the Tour page.
 
 **A page is empty or won't load.** Check your connection and pull down to refresh where available. If the problem continues, contact your organizer.
+
+**I don't see a Pay button.** Your organizer may not have turned payments on, or the activity is not open to you yet; it then says **Upcoming**, **Closed** or **Not eligible**. Pull down to refresh.
+
+**I paid, but it still shows Pending.** Confirmation can take a while. Do not pay again: open **Payments**, tap **Check status** and wait. If money left your account and it stays unpaid, give your organizer the UPI reference from your UPI app.
+
+**The app says "Please update the app to pay".** Install the latest version from the store.
 
 **Where is today's dashboard?** That page isn't in the current menu. Today's check-in actions appear on Home or in the Check-In view only when you are enrolled on the active tour and the organizers' current ride settings allow them.

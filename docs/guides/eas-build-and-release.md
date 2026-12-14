@@ -1,6 +1,6 @@
 # EAS build and release guide
 
-_Last updated: 2026-11-20_
+_Last updated: 2026-12-14_
 
 This is the step-by-step reference for setting up, submitting and distributing the two rider apps with Expo Application Services (EAS). The design and its reasoning are in [App variants and environments](../design/app-variants-and-environments.md). Store builds run from the deployment workflow; its prerequisites, settings and steps are in the [deployment guide](deployment.md). `develop` builds Test (profile `test`, EAS environment `preview`) and `main` builds Production (profile `production`, EAS environment `production`).
 
@@ -100,7 +100,7 @@ These files are git-ignored (`google-services*.json`). Delete the local copies a
 
 The Test app uses the EAS environment `preview` and Production uses `production`. The EAS free plan has no custom environment names, so the Test environment cannot be renamed. `EXPO_PUBLIC_*` variables are bundled into the app; treat them as public configuration, never as secrets.
 
-The deployment workflow syncs the backend `EXPO_PUBLIC_*` values, including the reviewer variables in `production`, from the tour-data-api SSM handover before every build; see [EAS environment sync](deployment.md#eas-environment-sync) for the full variable table. Do not set them by hand: the next run overwrites them. Set only this by hand:
+The deployment workflow syncs the backend `EXPO_PUBLIC_*` values, including the reviewer variables in `production` and the optional payments URLs, from the tour-data-api SSM handover before every build; see [EAS environment sync](deployment.md#eas-environment-sync) for the full variable table. Do not set them by hand: the next run overwrites them. Set only this by hand:
 
 | Variable | `preview` (Test) | `production` |
 |---|---|---|
@@ -158,6 +158,7 @@ Share the install link from the build page. Devices must be registered before th
 - Sign in with a tester account (Test app → Dev pool) or a real rider account (Production → Prod).
 - Production only: sign in with the reviewer email. Expect Dev data and **no** TEST strip. Sign out and sign in as a normal rider; expect Prod data.
 - Push notifications arrive on each variant.
+- Test app, with payments on in Dev: pay a test activity, choose **Success** in the **Mock UPI app** (no money moves) and see **Paid** on Payment status and in **Payments**. On Production, repeat this with the reviewer account.
 - Profile → **Delete my account** shows the warning, asks for the password, and shows the offline message when the device is offline. Try this with a throwaway account only.
 
 ## 9. Tester distribution
@@ -181,6 +182,7 @@ Share the install link from the build page. Devices must be registered before th
 ## 10. Store review submission
 
 - **Apple:** App Store Connect → Production app → version → select the build → App Review Information. Enter the reviewer email and password (a Dev-pool user) and a note: "This account signs in to our review environment. Profile → Delete my account demonstrates account deletion." Submit, then **release manually** after approval.
+- **Payments, when on in Dev:** add to the note: "Payments on this account use a test provider and no money moves: choose Success in the Mock UPI app. They pay for a physical tour and its add-ons, so in-app purchase does not apply." Keep Dev in `MOCK` mode until the review is over (see [choosing or changing the provider](../design/payments.md#choosing-or-changing-the-provider)).
 - **Google:** Production app → Production → create a release from the closed-track build (promote), then send changes for review. Managed publishing lets you choose when it goes live.
 
 ## 11. Release checklist
@@ -188,6 +190,8 @@ Share the install link from the build page. Devices must be registered before th
 - [ ] `expo.version` raised in `app.json`.
 - [ ] Deploy workflow run on `develop`; its sync table checked. `REVIEW_*` are set only in `production`.
 - [ ] Test build on TestFlight and Play internal, verified by testers against Dev.
+- [ ] A mock payment verified on the Test build (§8), and Dev left in `MOCK` mode for the store review.
+- [ ] App Privacy and Data safety answers still match what the app shows, including payment history.
 - [ ] `develop` merged to `main`; Deploy workflow run on `main` from the **same code**; install check (§8) done.
 - [ ] Reviewer account exists in the Dev pool and its password works. **Re-create it if it was deleted**, for example through Delete my account.
 - [ ] Review notes and demo login updated in App Store Connect and Play App access.
@@ -200,6 +204,7 @@ Share the install link from the build page. Devices must be registered before th
 | Symptom | Fix |
 |---|---|
 | Deploy workflow fails (resolve, AWS read, EAS sync, CI credentials) | See [Deployment troubleshooting](deployment.md#troubleshooting). |
+| No **Pay** button or **Payments** menu item | See [Deployment troubleshooting](deployment.md#troubleshooting). |
 | `eas build` asks for a project or fails with a projectId error | Run `eas init` and replace `<EAS_PROJECT_ID>` in `app.json`. |
 | Build uses the wrong backend | Check the sync table in the run summary, the profile's `environment` in `eas.json` and `eas env:list <env>`. The startup log shows the API host. |
 | Test app shows no TEST strip | `APP_VARIANT` is not `test`. Check the `test` profile env and `npx expo config --type public`. |

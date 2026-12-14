@@ -33,7 +33,7 @@ tour-rider-app/
 │   ├── config/              Amplify, subscription, app variant and reviewer routing
 │   ├── constants/           colors and ride stages
 │   ├── context/             Auth, Rider, Tour, Notification, Payments providers
-│   ├── hooks/               provider access hooks
+│   ├── hooks/               provider access and payment data hooks
 │   ├── navigation/          root, auth, drawer, tour, events and registration stacks; legacy MainNavigator
 │   ├── profile-schema/      dynamic form definitions, binding and validation
 │   ├── screens/             auth, checkin, events, home, notifications, payments, profile, tour, training

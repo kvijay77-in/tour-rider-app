@@ -26,13 +26,13 @@ Riders pay for event activities (for example the tour fee and add-ons) and for p
 
 - Event details and **My registration** show, for each payment activity, the amount and description, and the rider's payment status: Paid, Pending, Failed (retry), Refunded, Partly refunded, Expired, Cancelled or Reversed.
 - **Pay ₹X** is shown only when payments are on for the tour, the backend reports the activity as self-service, eligible and open, and there is no paid or pending payment for it. The backend checks everything again when the payment starts.
-- Optional activities that allow opt-out keep the **Opt out** action. An opted-out activity is not payable. **Mark complete** is never offered for a payment activity.
+- Optional activities that allow opt-out keep the **Opt out** action, except while a payment is pending. An opted-out activity is not payable. **Mark complete** is never offered for a payment activity.
 - The app sends only which activity to pay for, never an amount.
-- After a successful payment the activity shows **Done** (with a **Paid** badge), and the next activities follow the existing rules. Records created by a payment cannot be cancelled by the rider.
+- After a successful payment the activity shows as completed (with a **Paid** badge), and the next activities follow the existing rules. Records created by a payment cannot be cancelled by the rider.
 
 ## Paying a request
 
-- Requests from the organizers (purpose, amount, expiry, notes) appear on the **Payments** screen and as a **Payment due** card on Home while unpaid. The card also covers unpaid open payment activities of the tour context.
+- Requests from the organizers (purpose, amount, expiry, notes) appear on the **Payments** screen and as a **Payment due** card on Home while unpaid. The card also covers unpaid open payment activities of the tour context. It is shown while **Payments** is in the menu (see below); otherwise the activities alone show that payment is at the desk.
 - A request can be paid until it expires or is cancelled.
 
 ## Payment flow and status

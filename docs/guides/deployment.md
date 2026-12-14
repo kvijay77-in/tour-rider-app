@@ -1,6 +1,6 @@
 # Deployment
 
-_Last updated: 2026-11-20_
+_Last updated: 2026-12-14_
 
 [`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml) builds the mobile apps on EAS and submits them to the App Store and Google Play. It runs only when started manually. The branch you run it on decides the environment.
 
@@ -30,7 +30,7 @@ Do these once per environment, in order. Each step lists who does it and how to 
 
 **Who:** the tour-data-api team.
 
-The backend publishes its values in SSM Parameter Store under `/tour-data-api/dev/rider/`: `region`, `cognito-user-pool-id`, `cognito-app-client-id` and `api-endpoint`. `identity-pool-id` is optional (see [EAS environment sync](#eas-environment-sync)). The team also sends the ARN of the `tour-data-api-rider-config-read-dev` role. Its trust allows `develop` and `main` of this repository; `main` needs it because the Production app routes the store reviewer to the dev backend. The GitHub OIDC provider already exists in the account.
+The backend publishes its values in SSM Parameter Store under `/tour-data-api/dev/rider/`: `region`, `cognito-user-pool-id`, `cognito-app-client-id` and `api-endpoint`. `identity-pool-id` and `payments-api-endpoint` are optional (see [EAS environment sync](#eas-environment-sync)); without `payments-api-endpoint` the build has no payments. The team also sends the ARN of the `tour-data-api-rider-config-read-dev` role. Its trust allows `develop` and `main` of this repository; `main` needs it because the Production app routes the store reviewer to the dev backend. The GitHub OIDC provider already exists in the account.
 
 **Done when** you have the ARN (it becomes `AWS_CONFIG_READ_ROLE_ARN_DEV`) and the parameters are listed:
 
@@ -141,8 +141,10 @@ Before distributing a build, check it as described in [Verify a build](eas-build
 | `EXPO_PUBLIC_AWS_USER_POOL_ID` | `dev/rider/cognito-user-pool-id` | `prod/rider/cognito-user-pool-id` |
 | `EXPO_PUBLIC_AWS_USER_POOL_WEB_CLIENT_ID` | `dev/rider/cognito-app-client-id` | `prod/rider/cognito-app-client-id` |
 | `EXPO_PUBLIC_TOUR_DATA_API_BASE_URL` | `dev/rider/api-endpoint` | `prod/rider/api-endpoint` |
+| `EXPO_PUBLIC_PAYMENTS_API_BASE_URL` | `dev/rider/payments-api-endpoint` if present | `prod/rider/payments-api-endpoint` if present |
 | `EXPO_PUBLIC_AWS_IDENTITY_POOL_ID` | `dev/rider/identity-pool-id` if present | `prod/rider/identity-pool-id` if present |
 | `EXPO_PUBLIC_REVIEW_AWS_REGION`, `_USER_POOL_ID`, `_USER_POOL_WEB_CLIENT_ID`, `_TOUR_DATA_API_BASE_URL` | Removed | Matching `dev/rider/*` value |
+| `EXPO_PUBLIC_REVIEW_PAYMENTS_API_BASE_URL` | Removed | `dev/rider/payments-api-endpoint` if present |
 | `EXPO_PUBLIC_REVIEW_AWS_IDENTITY_POOL_ID` | Removed | `dev/rider/identity-pool-id` if present |
 | `EXPO_PUBLIC_REVIEW_USERNAME` | Removed | GitHub variable `REVIEW_USERNAME` |
 
@@ -154,6 +156,7 @@ Rules:
 - **Branch guard.** `preview` is written only from `develop` and `production` only from `main`.
 - **Variable types.** Values are written as plaintext string variables, because they are public and ship inside the app.
 - **Identity pool.** The backend has no identity pool, so `EXPO_PUBLIC_AWS_IDENTITY_POOL_ID` is removed until `identity-pool-id` appears in SSM. The app works without it. That path name is this repo's assumption; it is not part of the backend contract.
+- **Payments endpoint.** `payments-api-endpoint` is published only where the backend has its payments stack. While it is absent the variable is removed and the app treats payments as off. The value is built into the app, so run a new deployment after the backend adds or changes it.
 - **Reviewer routing.** In `preview`, every `EXPO_PUBLIC_REVIEW_*` variable is removed. The Test app has no reviewer routing.
 - **Unmanaged variables.** `GOOGLE_SERVICES_JSON` and any other variable not in the table are never touched. Manage them in the EAS dashboard or with `eas env:set`, and select a single environment.
 - **Shared variables.** When the script finds a variable it manages that is linked to the target environment and others, it first unlinks the target environment, leaving the value in the others as it was. It then recreates the variable for the target environment only (`split` or `unlink` in the summary). On 2026-11-20 no variable was shared and `production` was empty. Unlinking uses `eas env:update`, which is deprecated. If a later `eas-cli` drops it, the run fails before any value is written.
@@ -210,6 +213,7 @@ _Blocked until the prod AWS account is ready and the app is ready to go live._
 
 - The prod AWS account exists, and a release owner is named.
 - The backend has deployed its prod stacks, publishes `/tour-data-api/prod/rider/*` and has sent the `tour-data-api-rider-config-read-prod` ARN. Its trust allows `main` of this repository.
+- Payments: Prod takes real money only, through a real provider. Until the provider is chosen and its launcher released, keep payments off in Prod (see [choosing or changing the provider](../design/payments.md#choosing-or-changing-the-provider)).
 
 **Steps:**
 
@@ -251,6 +255,7 @@ _Out of scope for now. On a private repository, branch protection needs a paid G
 | "eas env:update failed" or "still linked" | `eas-cli` changed its unlink behaviour. Split the variable in the EAS dashboard (one variable per environment), then rerun |
 | "Unexpected eas env:list output" | `eas-cli` changed its list format; update the parser in `tools/backend-config.mjs`, or pin `eas-cli@<last-good>` in the workflow's install step |
 | "is a file variable; expected a string" | A managed name exists as a file variable; delete it in the EAS dashboard |
+| No **Pay** button or **Payments** menu item in a build | Check the sync summary for `EXPO_PUBLIC_PAYMENTS_API_BASE_URL`; then that the backend has payments on for the platform and the tour. The menu item also needs that, or a payment history |
 | Permission error | Give the robot user a higher role |
 | Build fails on credentials | Run `npx eas-cli@latest credentials` locally for that profile and platform |
 | Submission fails | See the build's submission in the EAS dashboard and the [EAS guide troubleshooting](eas-build-and-release.md#12-troubleshooting) |

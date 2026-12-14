@@ -33,8 +33,8 @@ _Last updated: 2026-12-14_
 
 See [Payments](payments.md) for the full rules.
 
-- An activity that needs payment shows its amount and description, and the rider's payment status: Paid, Pending, Failed (retry) or Refunded. Completed payment records show a **Paid** badge instead of **Self**.
-- Show **Pay ₹X** instead of Mark complete when payments are on for the tour, bootstrap reports the activity as self-service (`selfServiceAllowed`) and open (`windowOpen`), and the rider has no paid or pending payment for it. Mark complete is never shown for a payment activity; Opt out stays available when the activity allows it.
+- An activity that needs payment shows its amount and description, and the rider's payment status: Paid, Pending, Failed (retry), Refunded, Partly refunded, Expired, Cancelled or Reversed. Completed payment records show a **Paid** badge instead of **Self**.
+- Show **Pay ₹X** instead of Mark complete when payments are on for the tour, bootstrap reports the activity as self-service (`selfServiceAllowed`) and open (`windowOpen`), and the rider has no paid or pending payment for it. Mark complete is never shown for a payment activity; Opt out stays available when the activity allows it, except while a payment is pending.
 - A pending payment offers **Check status** and, while the activity is still payable, **Resume payment**.
 - When payments are off for the tour, show the amount with **Pay at the organizer's desk** and no Pay action.
 - Records created by a payment have no Cancel action.

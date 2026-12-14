@@ -174,7 +174,8 @@ flowchart TD
 |---|---|
 | `status` `PAID` | Paid |
 | `IN_PROGRESS` | Pending |
-| `OPEN` with a latest attempt `FAILED` or `EXPIRED` | Failed, retry |
+| `OPEN` with a latest attempt `FAILED` or `EXPIRED` | Failed – retry |
+| `OPEN` otherwise | Due, or Expired for a request past `expiresAt` |
 | `displayStatus` `REFUNDED`, `PARTLY_REFUNDED` | Refunded, Partly refunded |
 | `EXPIRED`, `CANCELLED`, `REVERSED` | Expired, Cancelled, Reversed |
 
@@ -203,7 +204,7 @@ stateDiagram-v2
 
 ## Screens and navigation
 
-`PaymentStatus`, `PaymentReceipt` and `MockUpiApp` are modal screens above the drawer, so Events, Join a Tour, Home, Payments and notifications share them. Route parameters are `tourId` and `orderId`.
+`PaymentStatus`, `PaymentReceipt` and `MockUpiApp` are modal screens above the drawer, so Events, Join a Tour, Home, Payments and notifications share them. `PaymentStatus` and `PaymentReceipt` take `tourId` and `orderId`.
 
 | Screen | Content |
 |---|---|
@@ -234,9 +235,66 @@ Payment notifications open the Receipt or Payments screen; see [Notifications](n
 - The screen returns the choice to the launcher with `completeMockPayment(launchId, choice)`; route parameters carry only what it shows. It is a contained modal, so the Test app's TEST strip stays visible.
 - The mock ships in the Test and Production builds, because the store reviewer uses the dev backend. It runs only when the session says `provider = mock`, which a production backend never returns.
 
-## Real provider
+## Choosing or changing the provider
 
-A provider adds a launcher in `gateway/<provider>/` and registers it; Foundation does not change. It may also need, in `app.config.ts`, iOS `LSApplicationQueriesSchemes` for the UPI apps its SDK opens, Android package-visibility `<queries>` for the `upi` scheme and a config plugin. A new SDK needs approval as a new library.
+The provider is not chosen yet. This section applies when it is, and again whenever it changes.
+
+The backend decides which provider is used (its `mode` and the merchant's `provider`), and each session names it. The app only needs a launcher for that name, so the provider-specific code stays in the Gateway module; screens, `PaymentsContext`, `paymentsApi` and the status handling do not change.
+
+### What a launcher must do
+
+- Use exactly the backend's provider name as `PaymentLauncher.provider`.
+- Work from `session` and `LaunchContext` only. Anything else the provider needs (an order token, a public key, a deep link) comes in `session.payload`, so ask the backend for it. No provider keys or secrets go in the app or in EAS variables.
+- **Always settle.** A promise that never resolves leaves Pay busy and locks the other Pay buttons. Resolve when the rider is back in the app; use `UNKNOWN` when the result is not known. The result shown comes from the server, so the outcome is only a hint.
+- Cope with being given the same session again, which is what **Resume payment** does.
+- Send nothing about the result to the backend; the provider's callback does that. Only the mock calls `simulate`.
+- Never log the payload, UTR or VPA.
+
+### What to change in the app
+
+| Where | Change | Needed |
+|---|---|---|
+| `src/services/payments/gateway/<provider>/` | The launcher, and a screen if the flow needs one of ours | Always |
+| `src/services/payments/integration/index.ts` | `registerLauncher(...)`; keep the mock | Always |
+| `tests/services/payments/` | Outcome mapping, cancel and failure tests for the launcher | Always |
+| `package.json` | The provider's SDK. It needs approval as a new library. The repository rules allow only open-source, free libraries, so a proprietary SDK needs an explicit exception | With an SDK |
+| `app.json` `plugins`, or `app.config.ts` | The SDK's config plugin | With native setup |
+| `app.config.ts`, `ios.infoPlist.LSApplicationQueriesSchemes` | URL schemes of the UPI apps to be opened (iOS has no app chooser) | When UPI apps are opened on iOS |
+| A config plugin adding Android `<queries>` | Package visibility for the `upi` scheme | When UPI apps are opened on Android |
+| Return URL given to the provider | The scheme differs per variant (`tour-rider-app`, `tour-rider-app-dev`); use the running build's | If the provider returns by deep link |
+| `AppNavigator`, `AppStackParamList`, `navigationRef` | Register the launcher's screen, as for `MockUpiApp` | With a screen of our own |
+| `LaunchContext` and `startPayment` | A further value from the order that the launcher needs | Rarely |
+| `startPayment` messages | A new backend error code | Rarely |
+
+Without an SDK, a launcher can open the session's UPI intent URL with `expo-linking`, which is already a dependency, if the provider supports that. It gets no result back, so it resolves `UNKNOWN` when the rider returns.
+
+### What the backend needs first
+
+A provider adapter, the merchant's `provider` and credentials, and an allowed `mode`: `SANDBOX` in Dev, `LIVE` in Prod (see the backend [payments design](https://github.com/kvijay77-in/tour-data-api/blob/main/docs/design/payments.md)). **Keep Dev in `MOCK` mode while a store review is running:** the reviewer signs in to Dev from the Production app (see [app variants](app-variants-and-environments.md#6-runtime-routing)).
+
+### Order of rollout
+
+A build without the launcher for a session's provider shows **Please update the app to pay**. The attempt has already been created by then, so the payment stays pending until that session expires (15 minutes by default). **Release the app before switching the backend.** The app has no forced update and no over-the-air updates, and native code needs a new store build (raise `expo.version`); it does not run in Expo Go, so develop with a development build.
+
+First provider:
+
+1. Backend adapter in Dev, `SANDBOX` mode.
+2. Add the launcher and test on iOS and Android: success, failure, cancel, leaving the app and returning, and resume.
+3. Release the Production app with the launcher.
+4. Configure Prod (`LIVE`) and turn payments on.
+
+Changing provider:
+
+1. Add the new launcher and **keep the old one**.
+2. Release the build with both and give riders time to update.
+3. Switch the merchant's `provider` on the backend. New attempts use the new provider. An attempt already pending stays with the old one, and Resume can still return its session, so the old launcher is still needed. Switching back is possible while it is shipped.
+4. In a later release, when no attempt of the old provider can still be pending, remove its launcher, SDK and native settings.
+
+Past orders and receipts are not affected: nothing shown about them is provider-specific.
+
+### Documents to update
+
+[Requirements](../requirements/payments.md) (Scope), this section, the [rider's guide](../user-guide/README.md) (which UPI apps work), the [development guide](../guides/development.md) (running against `SANDBOX`) and the [release checklist](../guides/eas-build-and-release.md#11-release-checklist), including the store privacy answers for any SDK that collects data.
 
 ## Errors
 
