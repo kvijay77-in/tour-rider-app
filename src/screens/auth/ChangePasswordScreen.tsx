@@ -3,17 +3,11 @@
  */
 
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-} from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { COLORS } from '../../constants';
+import { KeyboardAwareScrollView } from '../../components/common/KeyboardAwareScrollView';
 import { Button } from '../../components/common/Button';
 import { PasswordInput } from '../../components/common/PasswordInput';
 import { useAuth } from '../../hooks/useAuth';
@@ -67,74 +61,69 @@ export function ChangePasswordScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      <KeyboardAwareScrollView
+        contentContainerStyle={styles.container}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
       >
-        <ScrollView
-          contentContainerStyle={styles.container}
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
-        >
-          <Text style={styles.title}>Change Password</Text>
-          <Text style={styles.subtitle}>Update your account password</Text>
+        <Text style={styles.title}>Change Password</Text>
+        <Text style={styles.subtitle}>Update your account password</Text>
 
-          {displayError ? (
-            <View style={styles.errorContainer}>
-              <Text style={styles.errorText}>{displayError}</Text>
-            </View>
-          ) : null}
-
-          {successMessage ? (
-            <View style={styles.successContainer}>
-              <Text style={styles.successText}>{successMessage}</Text>
-            </View>
-          ) : null}
-
-          <View style={styles.form}>
-            <Text style={styles.label}>Current Password</Text>
-            <PasswordInput
-              value={oldPassword}
-              onChangeText={setOldPassword}
-              placeholder="Enter current password"
-              placeholderTextColor={COLORS.textDisabled}
-              textContentType="password"
-              autoComplete="password"
-              editable={!isAuthenticating}
-              accessibilityLabel="Current password"
-            />
-
-            <Text style={styles.label}>New Password</Text>
-            <PasswordInput
-              value={newPassword}
-              onChangeText={setNewPassword}
-              placeholder="Min 8 chars, uppercase, lowercase, number"
-              placeholderTextColor={COLORS.textDisabled}
-              textContentType="newPassword"
-              editable={!isAuthenticating}
-              accessibilityLabel="New password"
-            />
-
-            <Text style={styles.label}>Confirm New Password</Text>
-            <PasswordInput
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-              placeholder="Re-enter new password"
-              placeholderTextColor={COLORS.textDisabled}
-              textContentType="newPassword"
-              editable={!isAuthenticating}
-              accessibilityLabel="Confirm new password"
-            />
-
-            <Button
-              title="Update Password"
-              onPress={handleSubmit}
-              loading={isAuthenticating}
-              disabled={isAuthenticating}
-            />
+        {displayError ? (
+          <View style={styles.errorContainer}>
+            <Text style={styles.errorText}>{displayError}</Text>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        ) : null}
+
+        {successMessage ? (
+          <View style={styles.successContainer}>
+            <Text style={styles.successText}>{successMessage}</Text>
+          </View>
+        ) : null}
+
+        <View style={styles.form}>
+          <Text style={styles.label}>Current Password</Text>
+          <PasswordInput
+            value={oldPassword}
+            onChangeText={setOldPassword}
+            placeholder="Enter current password"
+            placeholderTextColor={COLORS.textDisabled}
+            textContentType="password"
+            autoComplete="password"
+            editable={!isAuthenticating}
+            accessibilityLabel="Current password"
+          />
+
+          <Text style={styles.label}>New Password</Text>
+          <PasswordInput
+            value={newPassword}
+            onChangeText={setNewPassword}
+            placeholder="Min 8 chars, uppercase, lowercase, number"
+            placeholderTextColor={COLORS.textDisabled}
+            textContentType="newPassword"
+            editable={!isAuthenticating}
+            accessibilityLabel="New password"
+          />
+
+          <Text style={styles.label}>Confirm New Password</Text>
+          <PasswordInput
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+            placeholder="Re-enter new password"
+            placeholderTextColor={COLORS.textDisabled}
+            textContentType="newPassword"
+            editable={!isAuthenticating}
+            accessibilityLabel="Confirm new password"
+          />
+
+          <Button
+            title="Update Password"
+            onPress={handleSubmit}
+            loading={isAuthenticating}
+            disabled={isAuthenticating}
+          />
+        </View>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 }
@@ -143,9 +132,6 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: COLORS.background,
-  },
-  flex: {
-    flex: 1,
   },
   container: {
     flexGrow: 1,

@@ -90,8 +90,8 @@ describe('reviewAccess', () => {
 
     reviewAccess.routeBackendToReview();
     expect(mockSetApiBaseUrl.mock.calls).toEqual([
-      ['https://dev.example.com', 'main'],
-      ['https://dev-pay.example.com', 'payments'],
+      ['https://test.example.com', 'main'],
+      ['https://test-pay.example.com', 'payments'],
     ]);
 
     mockSetApiBaseUrl.mockClear();

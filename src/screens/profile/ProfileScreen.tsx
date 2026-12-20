@@ -7,7 +7,6 @@ import {
   Alert,
   Image,
   Modal,
-  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -18,6 +17,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { MaterialIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { KeyboardAwareScrollView } from '../../components/common/KeyboardAwareScrollView';
 import { Button } from '../../components/common/Button';
 import { PasswordInput } from '../../components/common/PasswordInput';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
@@ -364,7 +364,7 @@ export function ProfileScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         {successMessageVisible ? (
           <View style={styles.successBanner}>
             <MaterialIcons name="check-circle" size={19} color={COLORS.white} />
@@ -466,7 +466,7 @@ export function ProfileScreen() {
             <Text style={styles.deleteAccountText}>Delete my account</Text>
           </TouchableOpacity>
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       <Modal
         visible={isDeleteModalVisible}
@@ -608,7 +608,9 @@ const styles = StyleSheet.create({
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
+    // Near the top so the keyboard does not cover the password field.
+    justifyContent: 'flex-start',
+    paddingTop: 96,
     paddingHorizontal: 24,
   },
   modalCard: { backgroundColor: COLORS.surface, borderRadius: 12, padding: 20 },

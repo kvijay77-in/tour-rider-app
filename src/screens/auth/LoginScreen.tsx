@@ -3,18 +3,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  Alert,
-  findNodeHandle,
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
+import { Alert, View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -22,6 +11,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { COLORS, REMEMBERED_CREDENTIALS_KEY } from '../../constants';
 import { useAuth } from '../../hooks/useAuth';
+import { KeyboardAwareScrollView } from '../../components/common/KeyboardAwareScrollView';
 import { Button } from '../../components/common/Button';
 import { PasswordInput } from '../../components/common/PasswordInput';
 import { isValidEmail, isNotEmpty } from '../../utils/validation';
@@ -41,9 +31,6 @@ export function LoginScreen({ navigation }: Props) {
     pendingAuthChallenge,
     cancelPendingAuthChallenge,
   } = useAuth();
-  const scrollViewRef = useRef<ScrollView>(null);
-  const emailInputRef = useRef<TextInput>(null);
-  const passwordInputRef = useRef<TextInput>(null);
   const challengeAlertShownRef = useRef(false);
 
   const [email, setEmail] = useState('');
@@ -124,20 +111,6 @@ export function LoginScreen({ navigation }: Props) {
     );
   }, [pendingAuthChallenge, cancelPendingAuthChallenge, navigation]);
 
-  const scrollInputIntoView = (inputRef: React.RefObject<TextInput | null>) => {
-    const inputNode = findNodeHandle(inputRef.current);
-
-    if (!inputNode || !scrollViewRef.current) {
-      return;
-    }
-
-    scrollViewRef.current.scrollResponderScrollNativeHandleToKeyboard(
-      inputNode,
-      96,
-      true,
-    );
-  };
-
   const handleLogin = async () => {
     setValidationError(null);
 
@@ -177,107 +150,97 @@ export function LoginScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      <KeyboardAwareScrollView
+        contentContainerStyle={styles.container}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
       >
-        <ScrollView
-          ref={scrollViewRef}
-          contentContainerStyle={styles.container}
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
-        >
-          <View style={styles.header}>
-            <Text style={styles.appTitle}>Tour Rider</Text>
-            <Text style={styles.subtitle}>Sign in to your account</Text>
+        <View style={styles.header}>
+          <Text style={styles.appTitle}>Tour Rider</Text>
+          <Text style={styles.subtitle}>Sign in to your account</Text>
+        </View>
+
+        {notice && !displayError ? (
+          <View style={styles.noticeContainer} accessibilityRole="alert">
+            <Text style={styles.noticeText}>{notice}</Text>
           </View>
+        ) : null}
 
-          {notice && !displayError ? (
-            <View style={styles.noticeContainer} accessibilityRole="alert">
-              <Text style={styles.noticeText}>{notice}</Text>
-            </View>
-          ) : null}
-
-          {displayError ? (
-            <View style={styles.errorContainer}>
-              <Text style={styles.errorText}>{displayError}</Text>
-            </View>
-          ) : null}
-
-          <View style={styles.form}>
-            <Text style={styles.label}>Email</Text>
-            <TextInput
-              ref={emailInputRef}
-              style={styles.input}
-              value={email}
-              onChangeText={setEmail}
-              placeholder="you@example.com"
-              placeholderTextColor={COLORS.textDisabled}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoComplete="email"
-              textContentType="emailAddress"
-              editable={!isAuthenticating}
-              accessibilityLabel="Email address"
-              onFocus={() => scrollInputIntoView(emailInputRef)}
-            />
-
-            <Text style={styles.label}>Password</Text>
-            <PasswordInput
-              ref={passwordInputRef}
-              value={password}
-              onChangeText={setPassword}
-              placeholder="Enter your password"
-              placeholderTextColor={COLORS.textDisabled}
-              autoComplete="password"
-              textContentType="password"
-              editable={!isAuthenticating}
-              accessibilityLabel="Password"
-              onFocus={() => scrollInputIntoView(passwordInputRef)}
-            />
-
-            <TouchableOpacity
-              style={styles.rememberMeRow}
-              onPress={() => setRememberMe((previousValue) => !previousValue)}
-              disabled={isAuthenticating}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: rememberMe, disabled: isAuthenticating }}
-            >
-              <Ionicons
-                name={rememberMe ? 'checkbox-outline' : 'square-outline'}
-                size={20}
-                color={COLORS.primary}
-              />
-              <Text style={styles.rememberMeText}>Remember Me</Text>
-            </TouchableOpacity>
-
-            <Button
-              title="Sign In"
-              onPress={handleLogin}
-              loading={isAuthenticating}
-              disabled={isAuthenticating}
-            />
+        {displayError ? (
+          <View style={styles.errorContainer}>
+            <Text style={styles.errorText}>{displayError}</Text>
           </View>
+        ) : null}
 
-          <View style={styles.links}>
-            <TouchableOpacity
-              onPress={() => navigation.navigate('ForgotPassword')}
-              disabled={isAuthenticating}
-              accessibilityRole="link"
-            >
-              <Text style={styles.linkText}>Forgot Password?</Text>
-            </TouchableOpacity>
+        <View style={styles.form}>
+          <Text style={styles.label}>Email</Text>
+          <TextInput
+            style={styles.input}
+            value={email}
+            onChangeText={setEmail}
+            placeholder="you@example.com"
+            placeholderTextColor={COLORS.textDisabled}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
+            textContentType="emailAddress"
+            editable={!isAuthenticating}
+            accessibilityLabel="Email address"
+          />
 
-            <TouchableOpacity
-              onPress={() => navigation.navigate('SignUp')}
-              disabled={isAuthenticating}
-              accessibilityRole="link"
-            >
-              <Text style={styles.linkText}>Create an Account</Text>
-            </TouchableOpacity>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+          <Text style={styles.label}>Password</Text>
+          <PasswordInput
+            value={password}
+            onChangeText={setPassword}
+            placeholder="Enter your password"
+            placeholderTextColor={COLORS.textDisabled}
+            autoComplete="password"
+            textContentType="password"
+            editable={!isAuthenticating}
+            accessibilityLabel="Password"
+          />
+
+          <TouchableOpacity
+            style={styles.rememberMeRow}
+            onPress={() => setRememberMe((previousValue) => !previousValue)}
+            disabled={isAuthenticating}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: rememberMe, disabled: isAuthenticating }}
+          >
+            <Ionicons
+              name={rememberMe ? 'checkbox-outline' : 'square-outline'}
+              size={20}
+              color={COLORS.primary}
+            />
+            <Text style={styles.rememberMeText}>Remember Me</Text>
+          </TouchableOpacity>
+
+          <Button
+            title="Sign In"
+            onPress={handleLogin}
+            loading={isAuthenticating}
+            disabled={isAuthenticating}
+          />
+        </View>
+
+        <View style={styles.links}>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('ForgotPassword')}
+            disabled={isAuthenticating}
+            accessibilityRole="link"
+          >
+            <Text style={styles.linkText}>Forgot Password?</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => navigation.navigate('SignUp')}
+            disabled={isAuthenticating}
+            accessibilityRole="link"
+          >
+            <Text style={styles.linkText}>Create an Account</Text>
+          </TouchableOpacity>
+        </View>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 }
@@ -290,9 +253,6 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: COLORS.background,
-  },
-  flex: {
-    flex: 1,
   },
   container: {
     flexGrow: 1,

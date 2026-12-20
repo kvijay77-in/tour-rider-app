@@ -3,12 +3,13 @@
  */
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { MaterialIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import { KeyboardAwareScrollView } from '../../components/common/KeyboardAwareScrollView';
 import { Button } from '../../components/common/Button';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { DynamicProfileForm } from '../../components/profile/DynamicProfileForm';
@@ -242,7 +243,7 @@ export function ProfileCreationScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.heading}>
           <Text style={styles.eyebrow}>RIDER PROFILE</Text>
           <Text style={styles.title}>Tell us about yourself</Text>
@@ -302,7 +303,7 @@ export function ProfileCreationScreen({ navigation }: Props) {
             disabled={isSubmitting || isAuthenticating}
           />
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 }

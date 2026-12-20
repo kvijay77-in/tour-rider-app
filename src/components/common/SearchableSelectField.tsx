@@ -1,18 +1,9 @@
 import React, { useDeferredValue, useState } from 'react';
-import {
-  FlatList,
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { FlatList, StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 
 import { COLORS } from '../../constants';
+import { BottomSheet, SheetSearch, isLongList, useSearchKeyboardRoom } from './BottomSheet';
 
 export interface SelectOption {
   value: string;
@@ -57,9 +48,13 @@ export function SearchableSelectField({
     ? options.filter((option) => `${option.label} ${option.detail ?? ''}`.toLowerCase().includes(deferredQuery))
     : options;
 
+  const keyboardRoom = useSearchKeyboardRoom();
+  const tall = isLongList(options.length) || keyboardRoom.focused;
+
   const close = () => {
     setVisible(false);
     setQuery('');
+    keyboardRoom.onBlur();
   };
 
   return (
@@ -79,54 +74,44 @@ export function SearchableSelectField({
         <MaterialIcons name="keyboard-arrow-down" size={22} color={COLORS.textSecondary} />
       </TouchableOpacity>
 
-      <Modal visible={visible} animationType="slide" onRequestClose={close}>
-        <SafeAreaView style={styles.modalSafeArea}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>{label || placeholder}</Text>
-            <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close selector">
-              <MaterialIcons name="close" size={26} color={COLORS.textPrimary} />
-            </Pressable>
-          </View>
-          <View style={styles.searchContainer}>
-            <MaterialIcons name="search" size={21} color={COLORS.textSecondary} />
-            <TextInput
-              style={styles.searchInput}
-              value={query}
-              onChangeText={setQuery}
-              placeholder={searchPlaceholder}
-              placeholderTextColor={COLORS.textDisabled}
-              autoFocus
-            />
-          </View>
-          <FlatList
-            data={filteredOptions}
-            keyExtractor={(option) => option.value}
-            keyboardShouldPersistTaps="handled"
-            renderItem={({ item, index }) => (
-              <>
-                {item.section && item.section !== filteredOptions[index - 1]?.section ? (
-                  <Text style={styles.sectionHeader} accessibilityRole="header">{item.section}</Text>
+      <BottomSheet visible={visible} title={label || placeholder} onClose={close} tall={tall}>
+        <SheetSearch
+          value={query}
+          onChangeText={setQuery}
+          placeholder={searchPlaceholder}
+          onFocus={keyboardRoom.onFocus}
+          onBlur={keyboardRoom.onBlur}
+        />
+        <FlatList
+          style={styles.list}
+          contentContainerStyle={{ paddingBottom: keyboardRoom.listPadding }}
+          data={filteredOptions}
+          keyExtractor={(option) => option.value}
+          keyboardShouldPersistTaps="handled"
+          renderItem={({ item, index }) => (
+            <>
+              {item.section && item.section !== filteredOptions[index - 1]?.section ? (
+                <Text style={styles.sectionHeader} accessibilityRole="header">{item.section}</Text>
+              ) : null}
+              <TouchableOpacity
+                style={styles.option}
+                onPress={() => {
+                  onSelect(item);
+                  close();
+                }}
+              >
+                {item.leading ? <Text style={styles.leading}>{item.leading}</Text> : null}
+                <Text style={styles.optionLabel}>{item.label}</Text>
+                {item.detail ? <Text style={styles.optionDetail}>{item.detail}</Text> : null}
+                {item.value === value ? (
+                  <MaterialIcons name="check" size={21} color={COLORS.primary} />
                 ) : null}
-                <TouchableOpacity
-                  style={styles.option}
-                  onPress={() => {
-                    onSelect(item);
-                    close();
-                  }}
-                >
-                  {item.leading ? <Text style={styles.leading}>{item.leading}</Text> : null}
-                  <Text style={styles.optionLabel}>{item.label}</Text>
-                  {item.detail ? <Text style={styles.optionDetail}>{item.detail}</Text> : null}
-                  {item.value === value ? (
-                    <MaterialIcons name="check" size={21} color={COLORS.primary} />
-                  ) : null}
-                </TouchableOpacity>
-              </>
-            )}
-            ListEmptyComponent={<Text style={styles.emptyText}>No matching options</Text>}
-          />
-        </SafeAreaView>
-      </Modal>
+              </TouchableOpacity>
+            </>
+          )}
+          ListEmptyComponent={<Text style={styles.emptyText}>No matching options</Text>}
+        />
+      </BottomSheet>
     </>
   );
 }
@@ -166,40 +151,9 @@ const styles = StyleSheet.create({
   placeholder: {
     color: COLORS.textDisabled,
   },
-  modalSafeArea: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  modalHeader: {
-    minHeight: 60,
-    paddingHorizontal: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  modalTitle: {
-    fontSize: 19,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-  },
-  searchContainer: {
-    margin: 16,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 8,
-    minHeight: 48,
-    paddingHorizontal: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.surface,
-  },
-  searchInput: {
-    flex: 1,
-    paddingHorizontal: 10,
-    fontSize: 16,
-    color: COLORS.textPrimary,
+  list: {
+    flexGrow: 0,
+    flexShrink: 1,
   },
   option: {
     minHeight: 54,

@@ -4,21 +4,13 @@
  */
 
 import React, { useCallback, useState } from 'react';
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { COLORS } from '../../constants';
+import { KeyboardAwareScrollView } from '../../components/common/KeyboardAwareScrollView';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
@@ -312,67 +304,64 @@ export function MyRegistrationScreen({ route, navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['left', 'right', 'bottom']}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-        >
-          {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
-          {data ? <Text style={styles.title}>{data.tour.name}</Text> : null}
+      <KeyboardAwareScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      >
+        {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+        {data ? <Text style={styles.title}>{data.tour.name}</Text> : null}
 
-          {data && !application ? (
-            <>
-              <Text style={styles.meta}>You have not pre-registered for this tour.</Text>
-              <View style={styles.form}>
-                <Button
-                  title="View tour"
-                  onPress={() => navigation.navigate('RegistrationTourDetails', { tourId })}
-                />
-              </View>
-            </>
-          ) : null}
+        {data && !application ? (
+          <>
+            <Text style={styles.meta}>You have not pre-registered for this tour.</Text>
+            <View style={styles.form}>
+              <Button
+                title="View tour"
+                onPress={() => navigation.navigate('RegistrationTourDetails', { tourId })}
+              />
+            </View>
+          </>
+        ) : null}
 
-          {data && application && badge ? (
-            <>
-              <Card style={styles.card}>
-                <StatusBadge status={badge.label} color={badge.color} />
-                <Text style={styles.idLine}>Pre-registration ID: {application.preRegistrationId}</Text>
-                {application.riderId ? (
-                  <>
-                    <Text style={styles.idLine}>Rider ID: {application.riderId}</Text>
-                    {data.tour.status === TourStatus.OPEN ? (
-                      <Text style={styles.meta}>Until it starts, this tour is under Upcoming Tours on the Tour screen.</Text>
-                    ) : null}
-                  </>
-                ) : null}
-              </Card>
-              {timeline.map((item) => (
-                <ActivityCard
-                  key={item.activity.activityId}
-                  item={item}
-                  participantId={application.preRegistrationId}
-                  participantIdExample={getParticipantIdExample(data.tour.idSequenceConfig?.PRE_REGISTRATION)}
-                  busy={busy || busyKey !== null}
-                  onSubmit={submit}
-                  paying={busyKey === item.activity.activityId}
-                  paymentsEnabled={paymentsEnabled}
-                  onPay={() => payActivity(item)}
-                  onCheckStatus={() => checkStatus(item)}
-                  onOptOut={() => confirmOptOut(item)}
-                />
-              ))}
-            </>
-          ) : null}
-        </ScrollView>
-      </KeyboardAvoidingView>
+        {data && application && badge ? (
+          <>
+            <Card style={styles.card}>
+              <StatusBadge status={badge.label} color={badge.color} />
+              <Text style={styles.idLine}>Pre-registration ID: {application.preRegistrationId}</Text>
+              {application.riderId ? (
+                <>
+                  <Text style={styles.idLine}>Rider ID: {application.riderId}</Text>
+                  {data.tour.status === TourStatus.OPEN ? (
+                    <Text style={styles.meta}>Until it starts, this tour is under Upcoming Tours on the Tour screen.</Text>
+                  ) : null}
+                </>
+              ) : null}
+            </Card>
+            {timeline.map((item) => (
+              <ActivityCard
+                key={item.activity.activityId}
+                item={item}
+                participantId={application.preRegistrationId}
+                participantIdExample={getParticipantIdExample(data.tour.idSequenceConfig?.PRE_REGISTRATION)}
+                busy={busy || busyKey !== null}
+                onSubmit={submit}
+                paying={busyKey === item.activity.activityId}
+                paymentsEnabled={paymentsEnabled}
+                onPay={() => payActivity(item)}
+                onCheckStatus={() => checkStatus(item)}
+                onOptOut={() => confirmOptOut(item)}
+              />
+            ))}
+          </>
+        ) : null}
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: COLORS.background },
-  flex: { flex: 1 },
   content: { padding: 16, paddingBottom: 30 },
   title: { color: COLORS.textPrimary, fontSize: 22, fontWeight: '700', marginBottom: 12 },
   card: { marginBottom: 12 },

@@ -2,23 +2,14 @@
  * Sign-up screen — two-step registration (form → verification code).
  */
 
-import React, { useRef, useState } from 'react';
-import {
-  findNodeHandle,
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { COLORS } from '../../constants';
 import { useAuth } from '../../hooks/useAuth';
+import { KeyboardAwareScrollView } from '../../components/common/KeyboardAwareScrollView';
 import { Button } from '../../components/common/Button';
 import { PasswordInput } from '../../components/common/PasswordInput';
 import {
@@ -47,11 +38,6 @@ export function SignUpScreen({ navigation }: Props) {
     error,
     isAuthenticating,
   } = useAuth();
-  const scrollViewRef = useRef<ScrollView>(null);
-  const emailInputRef = useRef<TextInput>(null);
-  const passwordInputRef = useRef<TextInput>(null);
-  const confirmPasswordInputRef = useRef<TextInput>(null);
-  const verificationCodeInputRef = useRef<TextInput>(null);
 
   const [step, setStep] = useState<Step>('registration');
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -63,20 +49,6 @@ export function SignUpScreen({ navigation }: Props) {
 
   // Verification field
   const [verificationCode, setVerificationCode] = useState('');
-
-  const scrollInputIntoView = (inputRef: React.RefObject<TextInput | null>) => {
-    const inputNode = findNodeHandle(inputRef.current);
-
-    if (!inputNode || !scrollViewRef.current) {
-      return;
-    }
-
-    scrollViewRef.current.scrollResponderScrollNativeHandleToKeyboard(
-      inputNode,
-      96,
-      true,
-    );
-  };
 
   const validateRegistration = (): boolean => {
     if (!isValidEmail(email)) {
@@ -149,120 +121,106 @@ export function SignUpScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      <KeyboardAwareScrollView
+        contentContainerStyle={styles.container}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
       >
-        <ScrollView
-          ref={scrollViewRef}
-          contentContainerStyle={styles.container}
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
-        >
-          <Text style={styles.title}>
-            {step === 'registration' ? 'Create Account' : 'Verify Email'}
-          </Text>
-          <Text style={styles.subtitle}>
-            {step === 'registration'
-              ? 'Enter your email and password to create your account'
-              : `Enter the verification code sent to ${email}`}
-          </Text>
+        <Text style={styles.title}>
+          {step === 'registration' ? 'Create Account' : 'Verify Email'}
+        </Text>
+        <Text style={styles.subtitle}>
+          {step === 'registration'
+            ? 'Enter your email and password to create your account'
+            : `Enter the verification code sent to ${email}`}
+        </Text>
 
-          {displayError ? (
-            <View style={styles.errorContainer}>
-              <Text style={styles.errorText}>{displayError}</Text>
-            </View>
-          ) : null}
-
-          {step === 'registration' ? (
-            <View style={styles.form}>
-              <Text style={styles.label}>Email</Text>
-              <TextInput
-                ref={emailInputRef}
-                style={styles.input}
-                value={email}
-                onChangeText={setEmail}
-                placeholder="you@example.com"
-                placeholderTextColor={COLORS.textDisabled}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoComplete="email"
-                textContentType="emailAddress"
-                editable={!isAuthenticating}
-                accessibilityLabel="Email address"
-                onFocus={() => scrollInputIntoView(emailInputRef)}
-              />
-
-              <Text style={styles.label}>Password</Text>
-              <PasswordInput
-                ref={passwordInputRef}
-                value={password}
-                onChangeText={setPassword}
-                placeholder="Min 8 chars, uppercase, lowercase, number"
-                placeholderTextColor={COLORS.textDisabled}
-                textContentType="newPassword"
-                editable={!isAuthenticating}
-                accessibilityLabel="Password"
-                onFocus={() => scrollInputIntoView(passwordInputRef)}
-              />
-
-              <Text style={styles.label}>Confirm Password</Text>
-              <PasswordInput
-                ref={confirmPasswordInputRef}
-                value={confirmPassword}
-                onChangeText={setConfirmPassword}
-                placeholder="Re-enter your password"
-                placeholderTextColor={COLORS.textDisabled}
-                textContentType="newPassword"
-                editable={!isAuthenticating}
-                accessibilityLabel="Confirm password"
-                onFocus={() => scrollInputIntoView(confirmPasswordInputRef)}
-              />
-
-              <Button
-                title="Sign Up"
-                onPress={handleSignUp}
-                loading={isAuthenticating}
-                disabled={isAuthenticating}
-              />
-            </View>
-          ) : (
-            <View style={styles.form}>
-              <Text style={styles.label}>Verification Code</Text>
-              <TextInput
-                ref={verificationCodeInputRef}
-                style={styles.input}
-                value={verificationCode}
-                onChangeText={setVerificationCode}
-                placeholder="Enter 6-digit code"
-                placeholderTextColor={COLORS.textDisabled}
-                keyboardType="number-pad"
-                autoComplete="one-time-code"
-                editable={!isAuthenticating}
-                accessibilityLabel="Verification code"
-                onFocus={() => scrollInputIntoView(verificationCodeInputRef)}
-              />
-
-              <Button
-                title="Verify"
-                onPress={handleVerify}
-                loading={isAuthenticating}
-                disabled={isAuthenticating}
-              />
-            </View>
-          )}
-
-          <View style={styles.links}>
-            <TouchableOpacity
-              onPress={() => navigation.navigate('Login')}
-              disabled={isAuthenticating}
-              accessibilityRole="link"
-            >
-              <Text style={styles.linkText}>Already have an account? Sign In</Text>
-            </TouchableOpacity>
+        {displayError ? (
+          <View style={styles.errorContainer}>
+            <Text style={styles.errorText}>{displayError}</Text>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        ) : null}
+
+        {step === 'registration' ? (
+          <View style={styles.form}>
+            <Text style={styles.label}>Email</Text>
+            <TextInput
+              style={styles.input}
+              value={email}
+              onChangeText={setEmail}
+              placeholder="you@example.com"
+              placeholderTextColor={COLORS.textDisabled}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+              textContentType="emailAddress"
+              editable={!isAuthenticating}
+              accessibilityLabel="Email address"
+            />
+
+            <Text style={styles.label}>Password</Text>
+            <PasswordInput
+              value={password}
+              onChangeText={setPassword}
+              placeholder="Min 8 chars, uppercase, lowercase, number"
+              placeholderTextColor={COLORS.textDisabled}
+              textContentType="newPassword"
+              editable={!isAuthenticating}
+              accessibilityLabel="Password"
+            />
+
+            <Text style={styles.label}>Confirm Password</Text>
+            <PasswordInput
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+              placeholder="Re-enter your password"
+              placeholderTextColor={COLORS.textDisabled}
+              textContentType="newPassword"
+              editable={!isAuthenticating}
+              accessibilityLabel="Confirm password"
+            />
+
+            <Button
+              title="Sign Up"
+              onPress={handleSignUp}
+              loading={isAuthenticating}
+              disabled={isAuthenticating}
+            />
+          </View>
+        ) : (
+          <View style={styles.form}>
+            <Text style={styles.label}>Verification Code</Text>
+            <TextInput
+              style={styles.input}
+              value={verificationCode}
+              onChangeText={setVerificationCode}
+              placeholder="Enter 6-digit code"
+              placeholderTextColor={COLORS.textDisabled}
+              keyboardType="number-pad"
+              autoComplete="one-time-code"
+              editable={!isAuthenticating}
+              accessibilityLabel="Verification code"
+            />
+
+            <Button
+              title="Verify"
+              onPress={handleVerify}
+              loading={isAuthenticating}
+              disabled={isAuthenticating}
+            />
+          </View>
+        )}
+
+        <View style={styles.links}>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Login')}
+            disabled={isAuthenticating}
+            accessibilityRole="link"
+          >
+            <Text style={styles.linkText}>Already have an account? Sign In</Text>
+          </TouchableOpacity>
+        </View>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 }
@@ -275,9 +233,6 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: COLORS.background,
-  },
-  flex: {
-    flex: 1,
   },
   container: {
     flexGrow: 1,

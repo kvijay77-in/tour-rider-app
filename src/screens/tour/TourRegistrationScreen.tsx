@@ -4,11 +4,12 @@
  */
 
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { COLORS } from '../../constants';
+import { KeyboardAwareScrollView } from '../../components/common/KeyboardAwareScrollView';
 import { Button } from '../../components/common/Button';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { ActivityInputForm } from '../../components/events/ActivityInputForm';
@@ -106,50 +107,47 @@ export function TourRegistrationScreen({ route, navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['left', 'right', 'bottom']}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          {error || submitError ? (
-            <Text accessibilityRole="alert" style={styles.error}>{submitError ?? error}</Text>
-          ) : null}
-          {data ? (
-            <>
-              <Text style={styles.title}>{data.tour.name}</Text>
-              <Text style={styles.body}>
-                Pre-registering tells the organizers that you want to take part. It is not a guaranteed
-                place: the organizers confirm participation after reviewing registrations.
-              </Text>
-              {canPreRegister(data.tour.status, data.event, data.occurrence) ? (
-                <>
-                  <ActivityInputForm
-                    fields={fields}
-                    values={formValues}
-                    errors={errors}
-                    enabledOptions={enabledOptions}
-                    participantIdExample={getParticipantIdExample(data.tour.idSequenceConfig?.PRE_REGISTRATION)}
-                    disabled={isSubmitting}
-                    onChange={(key, value) => setValues((current) => ({ ...current, [key]: value }))}
-                  />
-                  <Button
-                    title="Pre-register"
-                    onPress={() => void submit()}
-                    loading={isSubmitting}
-                    disabled={isSubmitting}
-                  />
-                </>
-              ) : (
-                <Text style={styles.body}>Pre-registration is not open for this tour right now.</Text>
-              )}
-            </>
-          ) : null}
-        </ScrollView>
-      </KeyboardAvoidingView>
+      <KeyboardAwareScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {error || submitError ? (
+          <Text accessibilityRole="alert" style={styles.error}>{submitError ?? error}</Text>
+        ) : null}
+        {data ? (
+          <>
+            <Text style={styles.title}>{data.tour.name}</Text>
+            <Text style={styles.body}>
+              Pre-registering tells the organizers that you want to take part. It is not a guaranteed
+              place: the organizers confirm participation after reviewing registrations.
+            </Text>
+            {canPreRegister(data.tour.status, data.event, data.occurrence) ? (
+              <>
+                <ActivityInputForm
+                  fields={fields}
+                  values={formValues}
+                  errors={errors}
+                  enabledOptions={enabledOptions}
+                  participantIdExample={getParticipantIdExample(data.tour.idSequenceConfig?.PRE_REGISTRATION)}
+                  disabled={isSubmitting}
+                  onChange={(key, value) => setValues((current) => ({ ...current, [key]: value }))}
+                />
+                <Button
+                  title="Pre-register"
+                  onPress={() => void submit()}
+                  loading={isSubmitting}
+                  disabled={isSubmitting}
+                />
+              </>
+            ) : (
+              <Text style={styles.body}>Pre-registration is not open for this tour right now.</Text>
+            )}
+          </>
+        ) : null}
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: COLORS.background },
-  flex: { flex: 1 },
   content: { padding: 16, paddingBottom: 30 },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, gap: 12 },
   title: { color: COLORS.textPrimary, fontSize: 22, fontWeight: '700', marginBottom: 8 },

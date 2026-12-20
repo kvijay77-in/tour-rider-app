@@ -33,6 +33,12 @@ export const Platform = {
     specifics.ios ?? specifics.default,
 };
 
+export const Keyboard = {
+  addListener: () => ({ remove: () => {} }),
+  metrics: () => undefined,
+};
+export const TextInput = 'TextInput';
+
 export class NativeEventEmitter {
   addListener() { return { remove: () => {} }; }
   removeAllListeners() {}
@@ -50,4 +56,6 @@ export default {
   AppState,
   Platform,
   NativeEventEmitter,
+  Keyboard,
+  TextInput,
 };

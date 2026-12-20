@@ -3,19 +3,12 @@
  */
 
 import React, { useMemo, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  TouchableOpacity,
-} from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { COLORS } from '../../constants';
+import { KeyboardAwareScrollView } from '../../components/common/KeyboardAwareScrollView';
 import { Button } from '../../components/common/Button';
 import { PasswordInput } from '../../components/common/PasswordInput';
 import { useAuth } from '../../hooks/useAuth';
@@ -80,69 +73,64 @@ export function EnforcedPasswordChangeScreen({ navigation, route }: Props) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      <KeyboardAwareScrollView
+        contentContainerStyle={styles.container}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
       >
-        <ScrollView
-          contentContainerStyle={styles.container}
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
-        >
-          <Text style={styles.title}>Change Password</Text>
-          <Text style={styles.subtitle}>Password change has been enforced.</Text>
-          <Text style={styles.helpText}>Use your temporary password to sign in, then set a new password.</Text>
-          {email ? <Text style={styles.emailText}>Account: {email}</Text> : null}
+        <Text style={styles.title}>Change Password</Text>
+        <Text style={styles.subtitle}>Password change has been enforced.</Text>
+        <Text style={styles.helpText}>Use your temporary password to sign in, then set a new password.</Text>
+        {email ? <Text style={styles.emailText}>Account: {email}</Text> : null}
 
-          {displayError ? (
-            <View style={styles.errorContainer}>
-              <Text style={styles.errorText}>{displayError}</Text>
-            </View>
-          ) : null}
-
-          <View style={styles.form}>
-            <Text style={styles.label}>New Password</Text>
-            <PasswordInput
-              value={newPassword}
-              onChangeText={setNewPassword}
-              placeholder="Min 8 chars, uppercase, lowercase, number"
-              placeholderTextColor={COLORS.textDisabled}
-              textContentType="newPassword"
-              editable={!isAuthenticating}
-              accessibilityLabel="New password"
-            />
-
-            <Text style={styles.label}>Confirm New Password</Text>
-            <PasswordInput
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-              placeholder="Re-enter new password"
-              placeholderTextColor={COLORS.textDisabled}
-              textContentType="newPassword"
-              editable={!isAuthenticating}
-              accessibilityLabel="Confirm new password"
-            />
-
-            <Button
-              title="Update Password"
-              onPress={handleSubmit}
-              loading={isAuthenticating}
-              disabled={isAuthenticating}
-            />
-
-            <TouchableOpacity
-              style={styles.cancelButton}
-              onPress={() => {
-                void handleCancel();
-              }}
-              disabled={isAuthenticating}
-              accessibilityRole="button"
-            >
-              <Text style={styles.cancelButtonText}>Cancel</Text>
-            </TouchableOpacity>
+        {displayError ? (
+          <View style={styles.errorContainer}>
+            <Text style={styles.errorText}>{displayError}</Text>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        ) : null}
+
+        <View style={styles.form}>
+          <Text style={styles.label}>New Password</Text>
+          <PasswordInput
+            value={newPassword}
+            onChangeText={setNewPassword}
+            placeholder="Min 8 chars, uppercase, lowercase, number"
+            placeholderTextColor={COLORS.textDisabled}
+            textContentType="newPassword"
+            editable={!isAuthenticating}
+            accessibilityLabel="New password"
+          />
+
+          <Text style={styles.label}>Confirm New Password</Text>
+          <PasswordInput
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+            placeholder="Re-enter new password"
+            placeholderTextColor={COLORS.textDisabled}
+            textContentType="newPassword"
+            editable={!isAuthenticating}
+            accessibilityLabel="Confirm new password"
+          />
+
+          <Button
+            title="Update Password"
+            onPress={handleSubmit}
+            loading={isAuthenticating}
+            disabled={isAuthenticating}
+          />
+
+          <TouchableOpacity
+            style={styles.cancelButton}
+            onPress={() => {
+              void handleCancel();
+            }}
+            disabled={isAuthenticating}
+            accessibilityRole="button"
+          >
+            <Text style={styles.cancelButtonText}>Cancel</Text>
+          </TouchableOpacity>
+        </View>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 }
@@ -151,9 +139,6 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: COLORS.background,
-  },
-  flex: {
-    flex: 1,
   },
   container: {
     flexGrow: 1,

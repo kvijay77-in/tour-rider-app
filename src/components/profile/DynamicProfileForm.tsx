@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Linking,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -16,7 +15,6 @@ import {
 import DateTimePicker, { type DateTimePickerChangeEvent } from '@react-native-community/datetimepicker';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { COLORS } from '../../constants';
 import {
@@ -40,6 +38,8 @@ import { getProfileAttributeDownloadUrl, linkCognitoUser, requestProfileAttribut
 import { formatDate } from '../../utils/dateFormatter';
 import { logger } from '../../utils/logger';
 import { SearchableSelectField, type SelectOption } from '../common/SearchableSelectField';
+import { BottomSheet, SheetSearch, isLongList, useSearchKeyboardRoom } from '../common/BottomSheet';
+import { Button } from '../common/Button';
 
 interface DynamicProfileFormProps {
   definitions: ProfileDefinitions;
@@ -140,6 +140,16 @@ function MultiSelectField({
   const selectedLabels = selectedValues
     .map((value) => options.find((option) => option.value === value)?.label ?? value)
     .join(', ');
+  const [query, setQuery] = useState('');
+  const keyboardRoom = useSearchKeyboardRoom();
+  const tall = isLongList(options.length) || keyboardRoom.focused;
+  const filteredOptions = options.filter((option) => option.label.toLowerCase().includes(query.trim().toLowerCase()));
+
+  const close = () => {
+    setVisible(false);
+    setQuery('');
+    keyboardRoom.onBlur();
+  };
 
   return (
     <>
@@ -153,41 +163,47 @@ function MultiSelectField({
         </Text>
         <MaterialIcons name="keyboard-arrow-down" size={22} color={COLORS.textSecondary} />
       </TouchableOpacity>
-      <Modal visible={visible} animationType="slide" onRequestClose={() => setVisible(false)}>
-        <SafeAreaView style={styles.modalSafeArea}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>{definition.label}</Text>
-            <Pressable onPress={() => setVisible(false)}>
-              <MaterialIcons name="close" size={26} color={COLORS.textPrimary} />
-            </Pressable>
-          </View>
-          <ScrollView contentContainerStyle={styles.multiSelectContent}>
-            {options.map((option) => {
-              const selected = selectedValues.includes(option.value);
-              return (
-                <TouchableOpacity
-                  key={option.value}
-                  style={styles.multiSelectOption}
-                  onPress={() => {
-                    if (selected) {
-                      onChange(selectedValues.filter((entry) => entry !== option.value));
-                    } else {
-                      onChange([...selectedValues, option.value]);
-                    }
-                  }}
-                >
-                  <Text style={styles.multiSelectOptionLabel}>{option.label}</Text>
-                  <MaterialIcons
-                    name={selected ? 'check-box' : 'check-box-outline-blank'}
-                    size={24}
-                    color={selected ? COLORS.primary : COLORS.textSecondary}
-                  />
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-        </SafeAreaView>
-      </Modal>
+      <BottomSheet visible={visible} title={definition.label} onClose={close} tall={tall}>
+        <SheetSearch
+          value={query}
+          onChangeText={setQuery}
+          placeholder={`Search ${definition.label.toLowerCase()}`}
+          onFocus={keyboardRoom.onFocus}
+          onBlur={keyboardRoom.onBlur}
+        />
+        <ScrollView
+          style={styles.multiSelectList}
+          contentContainerStyle={[styles.multiSelectContent, { paddingBottom: 18 + keyboardRoom.listPadding }]}
+          keyboardShouldPersistTaps="handled"
+        >
+          {filteredOptions.map((option) => {
+            const selected = selectedValues.includes(option.value);
+            return (
+              <TouchableOpacity
+                key={option.value}
+                style={styles.multiSelectOption}
+                onPress={() => {
+                  if (selected) {
+                    onChange(selectedValues.filter((entry) => entry !== option.value));
+                  } else {
+                    onChange([...selectedValues, option.value]);
+                  }
+                }}
+              >
+                <Text style={styles.multiSelectOptionLabel}>{option.label}</Text>
+                <MaterialIcons
+                  name={selected ? 'check-box' : 'check-box-outline-blank'}
+                  size={24}
+                  color={selected ? COLORS.primary : COLORS.textSecondary}
+                />
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+        <View style={styles.multiSelectFooter}>
+          <Button title="Done" onPress={close} />
+        </View>
+      </BottomSheet>
     </>
   );
 }
@@ -1111,28 +1127,12 @@ const styles = StyleSheet.create({
   fileActionTextDisabled: {
     color: COLORS.textSecondary,
   },
-  modalSafeArea: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  modalHeader: {
-    minHeight: 60,
-    paddingHorizontal: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  modalTitle: {
-    fontSize: 19,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-  },
   multiSelectContent: {
     padding: 18,
     gap: 10,
   },
+  multiSelectList: { flexGrow: 0, flexShrink: 1 },
+  multiSelectFooter: { padding: 16 },
   multiSelectOption: {
     minHeight: 52,
     borderWidth: 1,
