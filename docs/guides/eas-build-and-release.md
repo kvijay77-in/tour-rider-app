@@ -1,15 +1,16 @@
 # EAS build and release guide
 
-_Last updated: 2026-11-20_
+_Last updated: 2026-12-20_
 
-This is the step-by-step reference for setting up, submitting and distributing the two rider apps with Expo Application Services (EAS). The design and its reasoning are in [App variants and environments](../design/app-variants-and-environments.md). Store builds run from the deployment workflow; its prerequisites, settings and steps are in the [deployment guide](deployment.md). `develop` builds Test (profile `test`, EAS environment `preview`) and `main` builds Production (profile `production`, EAS environment `production`).
+This is the step-by-step reference for setting up, submitting and distributing the three rider apps with Expo Application Services (EAS). The design and its reasoning are in [App variants and environments](../design/app-variants-and-environments.md). Test and Production store builds run from the deployment workflow; its prerequisites, settings and steps are in the [deployment guide](deployment.md). `develop` builds Test (profile `test`, EAS environment `preview`) and `main` builds Production (profile `production`, EAS environment `production`). Dev is built manually; see [Dev builds](deployment.md#dev-builds).
 
 | Variant | Build profile | EAS environment | Identifier | Store track |
 |---|---|---|---|---|
-| Test | `test` (`adhoc` for emergencies) | `preview` | `com.tourrider.app.dev` | TestFlight external / Play internal |
+| Dev | `development`, `development-store`, `localpreview` | `development` | `com.tourrider.app.dev` | None; TestFlight / Play internal for temporary external testing |
+| Test | `test` (`adhoc` for emergencies) | `preview` | `com.tourrider.app.test` | TestFlight external / Play internal |
 | Production | `production` | `production` | `com.tourrider.app` | TestFlight → App Store / Play closed (alpha) → production |
 
-OTA updates (EAS Update) are **not** used. Every change ships as a store build.
+OTA updates (EAS Update) are **not** used. Every change ships as a new build.
 
 ## 1. Prerequisites
 
@@ -32,9 +33,11 @@ eas init
 
 `eas init` creates or links the `tour-rider-app` project under the `kvijay77.in` owner. Replace `<EAS_PROJECT_ID>` in `app.json` (`expo.extra.eas.projectId`) with the project ID it prints, and commit the change. Push notifications are skipped while the placeholder is still there.
 
-`eas.json` uses `"appVersionSource": "remote"`, so EAS stores build numbers. Set the starting values once for each platform and profile. Both variants share the project, and each identifier has its own counter:
+`eas.json` uses `"appVersionSource": "remote"`, so EAS stores build numbers. Set the starting values once for each platform and profile. All variants share the project, and each identifier has its own counter:
 
 ```bash
+eas build:version:set -p ios --profile development-store
+eas build:version:set -p android --profile development-store
 eas build:version:set -p ios --profile test
 eas build:version:set -p android --profile test
 eas build:version:set -p ios --profile production
@@ -46,27 +49,28 @@ eas build:version:set -p android --profile production
 ### Check the variant locally
 
 ```bash
-APP_VARIANT=test npx expo config --type public       # Tour Rider (Test), com.tourrider.app.dev, tour-rider-app-dev
+npx expo config --type public                        # Tour Rider (Dev), com.tourrider.app.dev, tour-rider-app-dev
+APP_VARIANT=test npx expo config --type public       # Tour Rider (Test), com.tourrider.app.test, tour-rider-app-test
 APP_VARIANT=production npx expo config --type public # Tour Rider, com.tourrider.app, tour-rider-app
 ```
 
-Check `name`, `scheme`, `ios.bundleIdentifier`, `android.package`, `icon` and `extra.appVariant`.
+`dev` is the default when `APP_VARIANT` is unset; an unknown value fails. Check `name`, `scheme`, `ios.bundleIdentifier`, `android.package`, `icon` and `extra.appVariant`.
 
 ## 3. Store records (one per identifier)
 
 ### App Store Connect
 
-For **each** of `com.tourrider.app.dev` and `com.tourrider.app`:
+The `com.tourrider.app.dev` record already exists (Apple ID `6823939084`). For **each** of `com.tourrider.app.test` and `com.tourrider.app`:
 
 1. Certificates, Identifiers & Profiles → Identifiers → register the App ID with the **Push Notifications** capability.
 2. App Store Connect → Apps → **+ New App**: platform iOS, name ("Tour Rider (Test)" / "Tour Rider"), bundle ID, SKU.
-3. Copy the **Apple ID** (App Information → General) into `eas.json`: `submit.test.ios.ascAppId` replaces `<ASC_APP_ID_DEV>`, and `submit.production.ios.ascAppId` replaces `<ASC_APP_ID_PROD>`.
+3. Copy the **Apple ID** (App Information → General) into `eas.json`: `submit.test.ios.ascAppId` replaces `<ASC_APP_ID_TEST>`, and `submit.production.ios.ascAppId` replaces `<ASC_APP_ID_PROD>`.
 4. Under the version → App Store → Version Release, choose **Manually release this version**.
 5. Complete App Privacy. Declare account deletion support.
 
 ### Google Play Console
 
-For **each** of `com.tourrider.app.dev` and `com.tourrider.app`:
+The `com.tourrider.app.dev` listing already exists. For **each** of `com.tourrider.app.test` and `com.tourrider.app`:
 
 1. **Create app** with the same name as above; choose App and Free.
 2. Complete **App content**: privacy policy, app access (give the demo login from §8), ads, content rating, target audience and **Data safety**. Under Data deletion, declare in-app account deletion and add the **web link** where users can request deletion.
@@ -80,63 +84,65 @@ Let EAS manage credentials. Review them with `eas credentials`.
 **iOS**
 - The distribution certificate and provisioning profiles are created on the first `eas build -p ios`, one profile per bundle ID. Inspect or regenerate them with `eas credentials -p ios`.
 - **App Store Connect API key** (`.p8`, role **App Manager**): Users and Access → Integrations → Keys. Upload it with `eas credentials -p ios` → App Store Connect API Key, so that `eas submit` runs without prompts. Never commit `.p8` files (they are git-ignored).
-- **APNs key:** one key is shared by the team's apps. Attach it to both bundle IDs in `eas credentials -p ios` → Push Notifications.
+- **APNs key:** one key is shared by the team's apps. Attach it to every bundle ID in `eas credentials -p ios` → Push Notifications.
 
 **Android**
 - **Upload keystore:** EAS generates one per package on the first build. Download a backup with `eas credentials -p android` → Download credentials, and store it securely outside the repository.
 - **Play App Signing:** accept Google-managed signing when you create the first release. The EAS keystore is then the upload key.
 - **Google service account** for `eas submit`: create it in Google Cloud and grant it **Release** permissions (release to testing tracks and production) in Play Console → Users and permissions. Upload the JSON key with `eas credentials -p android` → Google Service Account.
-- **FCM:** create a separate Firebase Android app for each package (`com.tourrider.app.dev` and `com.tourrider.app`). Upload the **FCM V1 service-account key** with `eas credentials -p android` → Push Notifications (FCM V1), once per package.
-- **`google-services.json`:** store it as an EAS **file** variable with secret visibility, per environment:
+- **FCM:** create a separate Firebase Android app for each package (`com.tourrider.app.dev`, `com.tourrider.app.test` and `com.tourrider.app`). Upload the **FCM V1 service-account key** with `eas credentials -p android` → Push Notifications (FCM V1), once per package.
+- **`google-services.json`:** store it as an EAS **file** variable with `sensitive` visibility, per environment. The command checks that the file is for the right package. `preview` can be written only from the `develop` branch and `production` only from `main`:
 
 ```bash
-eas env:create --environment preview --name GOOGLE_SERVICES_JSON --type file --visibility secret --value ./google-services.dev.json
-eas env:create --environment production --name GOOGLE_SERVICES_JSON --type file --visibility secret --value ./google-services.prod.json
+make eas-google-services EAS_ENV=development FILE=google-services.dev.json
+make eas-google-services EAS_ENV=preview FILE=google-services.test.json
+make eas-google-services EAS_ENV=production FILE=google-services.prod.json
 ```
 
-These files are git-ignored (`google-services*.json`). Delete the local copies after uploading.
+Do not use `secret` visibility: builds compiled on your own machine (`make build-local-apk`) cannot read secret variables. These files are git-ignored (`google-services*.json`). Keep only the Dev file locally, as `google-services.json`, for `make prebuild-android`.
 
 ## 5. Environment variables
 
-The Test app uses the EAS environment `preview` and Production uses `production`. The EAS free plan has no custom environment names, so the Test environment cannot be renamed. `EXPO_PUBLIC_*` variables are bundled into the app; treat them as public configuration, never as secrets.
+The Dev app uses the EAS environment `development`, the Test app `preview` and Production `production`. The EAS free plan has no custom environment names, so the Test environment cannot be renamed. `EXPO_PUBLIC_*` variables are bundled into the app; treat them as public configuration, never as secrets.
 
-The deployment workflow syncs the backend `EXPO_PUBLIC_*` values, including the reviewer variables in `production`, from the tour-data-api SSM handover before every build; see [EAS environment sync](deployment.md#eas-environment-sync) for the full variable table. Do not set them by hand: the next run overwrites them. Set only this by hand:
+For `preview` and `production`, the deployment workflow syncs the backend `EXPO_PUBLIC_*` values, including the reviewer variables in `production`, from the tour-data-api SSM handover before every build; see [EAS environment sync](deployment.md#eas-environment-sync) for the full variable table. Do not set them by hand: the next run overwrites them. For `development`, run `make eas-sync` yourself. Set only this by hand:
 
-| Variable | `preview` (Test) | `production` |
-|---|---|---|
-| `GOOGLE_SERVICES_JSON` (file, secret) | `.dev` Firebase file | prod Firebase file (§4) |
+| Variable | `development` (Dev) | `preview` (Test) | `production` |
+|---|---|---|---|
+| `GOOGLE_SERVICES_JSON` (file, sensitive) | `.dev` Firebase file | `.test` Firebase file | prod Firebase file (§4) |
 
-Each variable must belong to one environment only. A variable linked to both `preview` and `production` takes the same value in both, and writing it changes both. The workflow splits such variables automatically; when you add a variable by hand, select a single environment.
+Each variable must belong to one environment only. A variable linked to several environments takes the same value in all of them, and writing it changes all of them. The sync splits such variables automatically; when you add a variable by hand, select a single environment.
 
 The `eas.json` profile sets `APP_VARIANT`, `EXPO_PUBLIC_SUBSCRIPTION_MODE`, `EXPO_PUBLIC_LOG_LEVEL`, `EXPO_PUBLIC_API_DEBUG_GET` and, when used, `EXPO_PUBLIC_ORGANIZER_ID` and `EXPO_PUBLIC_ORGANIZER_NAME`, so do not create them in EAS environments.
 
 Inspect the environments:
 
 ```bash
+eas env:list development --format long
 eas env:list preview --format long
 eas env:list production --format long
-eas env:pull --environment preview   # writes .env.local for local inspection (git-ignored)
 ```
 
 ## 6. `eas.json` reference
 
 | Profile | Purpose | Key settings |
 |---|---|---|
-| `development` | Dev client for local debugging | `developmentClient`, internal, `environment: development`, `APP_VARIANT=test`, `LOG_LEVEL=DEBUG` |
+| `development` | Dev client for daily development | `developmentClient`, internal, APK, `environment: development`, `APP_VARIANT=dev`, `LOG_LEVEL=DEBUG` |
+| `development-store` | Dev app store build for temporary external testing | `extends: development`, no dev client, store, app bundle, `autoIncrement`, `LOG_LEVEL=INFO` |
+| `localpreview` | Standalone Dev APK compiled on your machine (`--local`) | internal, APK, `environment: development`, `APP_VARIANT=dev`, `LOG_LEVEL=WARN` |
 | `test` | Test app store build | store, `environment: preview`, `autoIncrement`, `APP_VARIANT=test`, `LOG_LEVEL=WARN` |
 | `adhoc` | Emergency iOS/Android internal build of the Test app | `extends: test`, `distribution: internal` |
 | `production` | Production app store build | store, `environment: production`, `autoIncrement`, `APP_VARIANT=production`, `LOG_LEVEL=WARN` |
 
 | Submit profile | iOS | Android |
 |---|---|---|
+| `development-store` | `ascAppId` of the Dev app → TestFlight | `track: internal`, `releaseStatus: completed` |
 | `test` | `ascAppId` of the Test app → TestFlight | `track: internal`, `releaseStatus: completed` |
 | `production` | `ascAppId` of the Production app → TestFlight | `track: alpha` (closed testing), `releaseStatus: draft` (roll out in Play Console) |
 
-The `channel` values are reserved for a future EAS Update rollout and have no effect today.
-
 ## 7. Build and submit
 
-Run the deployment workflow on `develop` for the Test app or on `main` for Production. The [deployment guide](deployment.md) covers the prerequisites, the [first run](deployment.md#first-dev-run) (including the manual first Android upload), the [inputs](deployment.md#running-a-deployment), the [store tracks](deployment.md#store-submission) and [terminal builds for emergencies](deployment.md#local-and-emergency-builds). Review the build logs and the build's environment-variable summary before each release; EAS Submit does not replace human review of the target app and release track.
+Run the deployment workflow on `develop` for the Test app or on `main` for Production. The [deployment guide](deployment.md) covers the prerequisites, the [first run](deployment.md#first-test-run) (including the manual first Android upload), the [inputs](deployment.md#running-a-deployment), the [store tracks](deployment.md#store-submission) and [terminal builds for emergencies](deployment.md#emergency-builds-of-test-and-production). Review the build logs and the build's environment-variable summary before each release; EAS Submit does not replace human review of the target app and release track.
 
 > **The first Android upload for each package must be manual.** Google Play does not accept API uploads until the app has one release. Run the workflow with `platform=android` and `submit` off, download the `.aab` from the EAS build page, and upload it in Play Console → Testing → Internal testing (Test app) or Closed testing (Production app). After that, `--auto-submit` works.
 
@@ -153,10 +159,10 @@ Share the install link from the build page. Devices must be registered before th
 
 ## 8. Verify a build
 
-- The home screen name and icon match the variant. The Test app shows **Tour Rider (Test)**, the TEST icon, and the **TEST** strip on every screen.
-- The startup log (INFO) prints `Variant: test|production, API host: …`. Check the host is the Dev or Prod API as expected.
-- Sign in with a tester account (Test app → Dev pool) or a real rider account (Production → Prod).
-- Production only: sign in with the reviewer email. Expect Dev data and **no** TEST strip. Sign out and sign in as a normal rider; expect Prod data.
+- The home screen name and icon match the variant. The Test app shows **Tour Rider (Test)**, the TEST icon, and a red **TEST** strip on every screen. The Dev app shows **Tour Rider (Dev)** and an orange **DEV** strip.
+- The startup log (INFO) prints `Variant: dev|test|production, API host: …`. Check that the host is the API of that environment.
+- Sign in with a tester account (Test app → Test pool) or a real rider account (Production → Prod).
+- Production only: sign in with the reviewer email. Expect Test data and **no** strip. Sign out and sign in as a normal rider; expect Prod data.
 - Push notifications arrive on each variant.
 - Profile → **Delete my account** shows the warning, asks for the password, and shows the offline message when the device is offline. Try this with a throwaway account only.
 
@@ -164,7 +170,7 @@ Share the install link from the build page. Devices must be registered before th
 
 **iOS (TestFlight)**
 1. App Store Connect → Test app → TestFlight → create an **External** group (e.g. "Riders").
-2. Fill in **Test Information**: what to test, feedback email, and the **Dev demo login** for Beta App Review.
+2. Fill in **Test Information**: what to test, feedback email, and the **Test-pool demo login** for Beta App Review.
 3. Add the build to the group. The first build of each version goes through Beta App Review. Invite testers by email or a public link.
 4. TestFlight builds expire after **90 days**; rebuild before then.
 
@@ -180,16 +186,16 @@ Share the install link from the build page. Devices must be registered before th
 
 ## 10. Store review submission
 
-- **Apple:** App Store Connect → Production app → version → select the build → App Review Information. Enter the reviewer email and password (a Dev-pool user) and a note: "This account signs in to our review environment. Profile → Delete my account demonstrates account deletion." Submit, then **release manually** after approval.
+- **Apple:** App Store Connect → Production app → version → select the build → App Review Information. Enter the reviewer email and password (a Test-pool user) and a note: "This account signs in to our review environment. Profile → Delete my account demonstrates account deletion." Submit, then **release manually** after approval.
 - **Google:** Production app → Production → create a release from the closed-track build (promote), then send changes for review. Managed publishing lets you choose when it goes live.
 
 ## 11. Release checklist
 
 - [ ] `expo.version` raised in `app.json`.
 - [ ] Deploy workflow run on `develop`; its sync table checked. `REVIEW_*` are set only in `production`.
-- [ ] Test build on TestFlight and Play internal, verified by testers against Dev.
+- [ ] Test build on TestFlight and Play internal, verified by testers against the Test backend.
 - [ ] `develop` merged to `main`; Deploy workflow run on `main` from the **same code**; install check (§8) done.
-- [ ] Reviewer account exists in the Dev pool and its password works. **Re-create it if it was deleted**, for example through Delete my account.
+- [ ] Reviewer account exists in the Test pool and its password works. **Re-create it if it was deleted**, for example through Delete my account.
 - [ ] Review notes and demo login updated in App Store Connect and Play App access.
 - [ ] Data safety deletion web link still reachable.
 - [ ] No TestFlight build that testers rely on is close to its 90-day expiry.
@@ -202,11 +208,11 @@ Share the install link from the build page. Devices must be registered before th
 | Deploy workflow fails (resolve, AWS read, EAS sync, CI credentials) | See [Deployment troubleshooting](deployment.md#troubleshooting). |
 | `eas build` asks for a project or fails with a projectId error | Run `eas init` and replace `<EAS_PROJECT_ID>` in `app.json`. |
 | Build uses the wrong backend | Check the sync table in the run summary, the profile's `environment` in `eas.json` and `eas env:list <env>`. The startup log shows the API host. |
-| Test app shows no TEST strip | `APP_VARIANT` is not `test`. Check the `test` profile env and `npx expo config --type public`. |
+| App shows the wrong strip, or none | Check `APP_VARIANT` in the build profile and `npx expo config --type public`. Locally, check that `EXPO_PUBLIC_ENV_BANNER` is not `off`. |
 | `eas submit` Android fails with "package not found" | The first upload must be manual (§7). |
 | `eas submit` iOS asks for the app | Set `ascAppId` in `eas.json` for that submit profile. |
 | Duplicate build number rejected | `eas build:version:set` for that platform/profile, then rebuild. |
 | No push on Android | `GOOGLE_SERVICES_JSON` is missing for that environment, or the FCM V1 key is not uploaded for that package. |
 | No push on iOS | The APNs key is not attached to that bundle ID, or the Push capability is missing on the App ID. |
-| Reviewer sees Prod data or cannot sign in | `EXPO_PUBLIC_REVIEW_*` is incomplete in `production` (routing is then off), or the reviewer user is missing from the Dev pool. |
+| Reviewer sees Prod data or cannot sign in | `EXPO_PUBLIC_REVIEW_*` is incomplete in `production` (routing is then off), or the reviewer user is missing from the Test pool. |
 | TestFlight build no longer installs | 90-day expiry. Build and submit again. |

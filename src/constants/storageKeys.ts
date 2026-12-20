@@ -5,7 +5,7 @@
 /** Remember-Me credentials saved by the Login screen. */
 export const REMEMBERED_CREDENTIALS_KEY = 'auth.rememberedCredentials';
 
-/** Set after a successful store-reviewer sign-in routed to the Review (Dev) backend. */
+/** Set after a successful store-reviewer sign-in routed to the Review (Test) backend. */
 export const REVIEW_ACTIVE_KEY = 'review.active';
 
 /** Default tour context per rider profile on this device: JSON `{ [profileId]: tourId }`. */

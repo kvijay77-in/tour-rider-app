@@ -1,6 +1,6 @@
 # Authentication and sign-up design
 
-_Last updated: 2026-09-30_
+_Last updated: 2026-12-20_
 
 `AuthContext` uses Amplify Auth with the backend-owned rider pool. In the default single-organizer build, `src/config/subscription.config.ts` reads the configured pool and API endpoint at startup. `AuthNavigator` exposes Login, Sign Up, Forgot Password and Enforced Password Change. Sign-up validates email and password, confirms the email code, then links an existing profile if possible; `AppNavigator` routes missing/incomplete profiles to Profile Creation.
 
@@ -20,7 +20,7 @@ flowchart TD
 
 ## Backend routing
 
-The Test app talks only to the Dev pool and API. The Production app talks to Prod, except that the configured store-reviewer email is routed to the Review (Dev) profile by `src/config/reviewAccess.ts`. Routing happens before sign-in, and a `review.active` flag lets the app restore the reviewer session on the next start. Sign-up, confirmation and password reset always use the primary pool. Routing is off unless every `EXPO_PUBLIC_REVIEW_*` value it needs is set. See [App variants and environments](app-variants-and-environments.md#6-runtime-routing).
+The Dev app talks only to the Dev pool and API, and the Test app only to the Test pool and API. The Production app talks to Prod, except that the configured store-reviewer email is routed to the Review (Test) profile by `src/config/reviewAccess.ts`. Routing happens before sign-in, and a `review.active` flag lets the app restore the reviewer session on the next start. Sign-up, confirmation and password reset always use the primary pool. Routing is off unless every `EXPO_PUBLIC_REVIEW_*` value it needs is set. See [App variants and environments](app-variants-and-environments.md#6-runtime-routing).
 
 ## Password flows
 
