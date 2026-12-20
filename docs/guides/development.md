@@ -1,12 +1,24 @@
 # Development guide
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-20_
 
 ## Get started
 
-Install a compatible Node.js/npm toolchain, then from the repository root run `npm ci`. Copy `.env.example` to `.env` and fill in the Dev values supplied by the backend deployment (never commit `.env`). Local runs default to the Production variant's identity; set `APP_VARIANT=test` to see the Test name, scheme and TEST banner. Store builds use EAS environment variables only; see the [EAS build and release guide](eas-build-and-release.md). Run `npm start` to start Expo; use `npm run android`, `npm run ios` (macOS) or `npm run web` for platform-specific development. No global Expo CLI installation is needed.
+Install a compatible Node.js/npm toolchain, then from the repository root run `npm ci`. Then write the dev backend values into the git-ignored `.env.local`:
 
-Run `npm run lint`, `npx tsc --noEmit` and `npm test -- --runInBand` to check code changes. The existing Jest configuration and `tests/` folder contain component and service tests.
+```sh
+make env-local AWS_PROFILE=<non-prod profile>   # ENV=test for the test backend
+```
+
+`.env.local` overrides `.env`, so remove backend values from an older `.env`. Without AWS access, copy `.env.example` to `.env` and fill in the values by hand. Never commit either file.
+
+Local runs use the Dev variant, with its name, scheme and orange DEV strip. Set `APP_VARIANT=test` or `APP_VARIANT=production` to see another identity; this does not change the backend. EAS builds use EAS environment variables only; see the [EAS build and release guide](eas-build-and-release.md). Run `npm start` (or `make start`, which also clears the cache) to start Expo; use `npm run android`, `npm run ios` (macOS) or `npm run web` for platform-specific development. No global Expo CLI installation is needed.
+
+Run `make check` (lint, typecheck and tests, as CI does) to check code changes. `make` lists every shortcut.
+
+To take screenshots without the DEV or TEST strip, run `make start BANNER=off`. It sets `EXPO_PUBLIC_ENV_BANNER=off` for that run; the strip is back on the next normal start.
+
+ The existing Jest configuration and `tests/` folder contain component and service tests.
 
 ## Project structure
 
@@ -16,8 +28,9 @@ Folder trees remain plain text so the actual paths are easy to find:
 tour-rider-app/
 ├── App.tsx                  app entry and providers
 ├── app.json                 static Expo application metadata
-├── app.config.ts            variant (Test / Production) identity from APP_VARIANT
+├── app.config.ts            variant (Dev / Test / Production) identity from APP_VARIANT
 ├── .github/workflows/       deploy.yml: manual EAS build + store submit
+├── Makefile                 developer shortcuts; run `make` for the list
 ├── eas.json                 EAS build and submit profiles
 ├── .env.example             build-time configuration example
 ├── assets/                  images and fonts
@@ -27,7 +40,7 @@ tour-rider-app/
 │   ├── guides/              development and distribution
 │   ├── user-guide/          rider instructions
 │   └── misc/                historical material
-├── tools/                   operator scripts (backend-config.mjs: EAS sync from SSM)
+├── tools/                   operator scripts (backend-config.mjs: backend values to EAS and .env.local)
 ├── src/
 │   ├── components/          checkin, common, events, home, profile, tour
 │   ├── config/              Amplify, subscription, app variant and reviewer routing
@@ -43,7 +56,7 @@ tour-rider-app/
 └── tests/                   Jest tests
 ```
 
-The auth screens include `EnforcedPasswordChangeScreen`; common components include `SearchableSelectField`, `PasswordInput`, `NotificationBell` and `TestVariantBanner`. `src/services/accountDeletionService.ts` implements Delete my account. `MainNavigator` is a bottom-tab implementation but **not** the active navigator: the root mounts `MainDrawerNavigator` through `AppNavigator`. See [architecture](../design/architecture.md) for reachable screens.
+The auth screens include `EnforcedPasswordChangeScreen`; common components include `SearchableSelectField`, `PasswordInput`, `NotificationBell` and `EnvBanner`. `src/services/accountDeletionService.ts` implements Delete my account. `MainNavigator` is a bottom-tab implementation but **not** the active navigator: the root mounts `MainDrawerNavigator` through `AppNavigator`. See [architecture](../design/architecture.md) for reachable screens.
 
 All app data requests use the shared `apiClient` and backend-owned [API contract](https://github.com/kvijay77-in/tour-data-api/blob/main/docs/design/api-reference.md). Caches do not provide a supported offline mode. Use the backend [RBAC source](https://github.com/kvijay77-in/tour-data-api/blob/main/src/layers/common/rbac.py) for permission names. Report proposed changes to the folder structure for review before changing this guide.
 
@@ -51,14 +64,15 @@ All app data requests use the shared `apiClient` and backend-owned [API contract
 Use the following commands to test local build with Notification feature.
 
 ```bash
-# Set environment variables for test build
-export APP_VARIANT=test GOOGLE_SERVICES_JSON=./google-services.json
+# Recreate android/ for the Dev app. Uses ./google-services.json, which must be the com.tourrider.app.dev file.
+make prebuild-android
 
-# Prebuild and run on Android device/emulator
-npx expo prebuild --clean -p android
-npx expo run:android
+# Build and run on an Android device/emulator
+make android
 
 # Alternate to running on Android device/emulator
 npx expo start --localhost
 ```
 > Then use 'a' option for running on an Android device and 'w' option for running in the web browser.
+
+Run `make prebuild-android` again after changing `APP_VARIANT` or native configuration; `make android` reuses the existing `android/` folder. For EAS builds and a standalone APK, see [Dev builds](deployment.md#dev-builds).

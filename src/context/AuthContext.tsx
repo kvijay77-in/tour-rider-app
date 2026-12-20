@@ -306,7 +306,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   useEffect(() => {
     (async () => {
       try {
-        // A reviewer session lives in the Review (Dev) pool — select it before
+        // A reviewer session lives in the Review (Test) pool — select it before
         // reading the stored session so Amplify looks up the right tokens.
         if (await isReviewSessionActive()) {
           if (!routeBackendToReview()) {

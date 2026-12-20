@@ -41,10 +41,10 @@ type ReviewAccessModule = typeof import('../../src/config/reviewAccess');
 const REVIEW_ENV = {
   EXPO_PUBLIC_REVIEW_USERNAME: 'Reviewer@Example.com',
   EXPO_PUBLIC_REVIEW_AWS_REGION: 'ap-south-1',
-  EXPO_PUBLIC_REVIEW_AWS_USER_POOL_ID: 'ap-south-1_DEV',
-  EXPO_PUBLIC_REVIEW_AWS_USER_POOL_WEB_CLIENT_ID: 'dev-client',
+  EXPO_PUBLIC_REVIEW_AWS_USER_POOL_ID: 'ap-south-1_TEST',
+  EXPO_PUBLIC_REVIEW_AWS_USER_POOL_WEB_CLIENT_ID: 'test-client',
   EXPO_PUBLIC_REVIEW_AWS_IDENTITY_POOL_ID: '',
-  EXPO_PUBLIC_REVIEW_TOUR_DATA_API_BASE_URL: 'https://dev.example.com/',
+  EXPO_PUBLIC_REVIEW_TOUR_DATA_API_BASE_URL: 'https://test.example.com/',
 };
 
 const originalEnv = process.env;
@@ -74,12 +74,12 @@ describe('reviewAccess', () => {
 
     expect(reviewAccess.routeBackendForLogin('  reviewer@example.COM ')).toBe('review');
     expect(mockConfigureAmplifyForOrganizer).toHaveBeenCalledWith(expect.objectContaining({
-      cognitoPoolId: 'ap-south-1_DEV',
-      cognitoClientId: 'dev-client',
-      apiBaseUrl: 'https://dev.example.com',
+      cognitoPoolId: 'ap-south-1_TEST',
+      cognitoClientId: 'test-client',
+      apiBaseUrl: 'https://test.example.com',
     }));
     expect(mockConfigureAmplifyForOrganizer.mock.calls[0][0]).not.toHaveProperty('identityPoolId');
-    expect(mockSetApiBaseUrl).toHaveBeenCalledWith('https://dev.example.com');
+    expect(mockSetApiBaseUrl).toHaveBeenCalledWith('https://test.example.com');
     expect(reviewAccess.getActiveBackendKind()).toBe('review');
   });
 

@@ -4,7 +4,7 @@
  * Startup sequence:
  * 1. Configure Amplify Auth (dedicated rider Cognito User Pool)
  * 2. Initialise store-reviewer backend routing (primary profile)
- * 3. Wrap app with root providers (Auth) and the Test-variant banner
+ * 3. Wrap app with root providers (Auth) and the environment strip
  * 4. Show RootNavigator which switches auth/app subtrees
  *
  * See docs/design/architecture.md and docs/design/app-variants-and-environments.md.
@@ -16,7 +16,7 @@ import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
 
 import { ErrorBoundary } from './src/components/common/ErrorBoundary';
-import { TestVariantBanner } from './src/components/common/TestVariantBanner';
+import { EnvBanner } from './src/components/common/EnvBanner';
 import { configureAmplify } from './src/config/amplify';
 import { getAppVariant } from './src/config/appVariant';
 import { initBackendRouting } from './src/config/reviewAccess';
@@ -40,14 +40,14 @@ export default function App() {
   return (
     <ErrorBoundary>
       <SafeAreaProvider>
-        <TestVariantBanner>
+        <EnvBanner>
           <AuthProvider>
             <StatusBar style="auto" />
             <NavigationContainer ref={navigationRef}>
               <RootNavigator />
             </NavigationContainer>
           </AuthProvider>
-        </TestVariantBanner>
+        </EnvBanner>
       </SafeAreaProvider>
     </ErrorBoundary>
   );

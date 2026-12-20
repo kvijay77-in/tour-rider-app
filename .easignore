@@ -39,6 +39,8 @@ docs/
 tools/
 
 # Local test / IDE artefacts
+temp/
+.eas-generated/
 .vscode/
 .idea/
 coverage/

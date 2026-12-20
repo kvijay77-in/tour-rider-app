@@ -2,13 +2,13 @@
  * Store-reviewer backend routing.
  *
  * The Production app talks to the Prod backend. The single store-reviewer
- * account (EXPO_PUBLIC_REVIEW_USERNAME) exists only in the Dev rider pool, so
+ * account (EXPO_PUBLIC_REVIEW_USERNAME) exists only in the Test rider pool, so
  * when that exact email signs in the app switches Amplify Auth and apiClient to
- * the Review (Dev) profile. Every other email stays on the primary backend.
+ * the Review (Test) profile. Every other email stays on the primary backend.
  *
  * Routing is disabled (fail-safe) unless the reviewer username and the Review
- * pool, client and API URL are all configured. The Test app leaves the
- * EXPO_PUBLIC_REVIEW_* variables unset, so routing is always off there.
+ * pool, client and API URL are all configured. The Dev and Test apps leave
+ * the EXPO_PUBLIC_REVIEW_* variables unset, so routing is always off there.
  *
  * See docs/design/app-variants-and-environments.md § Runtime routing.
  */
