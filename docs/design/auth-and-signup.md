@@ -12,11 +12,34 @@ flowchart TD
     Submit --> Code["Enter email verification code"]
     Code --> Verify{Verified?}
     Verify -->|No| Retry["Show error / retry"]
-    Verify -->|Yes| Link["Sign in and link rider profile"]
+    Verify -->|Yes| Group["Backend trigger adds rider to RIDER group"]
+    Group --> Link["Sign in and link rider profile"]
     Link --> Gate{Complete profile?}
     Gate -->|No| Profile["Create or complete profile"]
     Gate -->|Yes| Home
 ```
+
+## Rider group
+
+Every rider account must belong to the `RIDER` group of the rider pool. The backend grants permissions only from the `cognito:groups` token claim: `RIDER` gives `READ`, `RIDER_SELF_UPDATE`, `SELF_CHECKIN` and `PAYMENT_SELF`.
+
+The app cannot assign the group: Cognito `SignUp` has no group parameter, and adding a user to a group needs AWS IAM credentials. The backend assigns it with a PostConfirmation trigger on the rider pool, which Cognito runs when the rider confirms the email code, before the app signs in.
+
+**Status (2026-12-20):** the trigger is not yet in tour-data-api. Until it is deployed, add each rider to the group by hand (see the backend [deployment guide](https://github.com/kvijay77-in/tour-data-api/blob/main/docs/guides/deployment.md)). Accounts that the trigger does not cover also need this: riders confirmed before it was deployed, and users created with `AdminCreateUser`.
+
+A rider without the group can sign up and sign in, but gets `403` where a permission is required:
+
+| App feature | Required permission | Without `RIDER` |
+|---|---|---|
+| App configuration for profile forms (`/v1/config`) | `READ` | Refused |
+| Events, registration and event progress | `READ` | Refused |
+| Application status (`applicants/me`) | `READ` | Refused |
+| Tour and ride documents | `READ` | Refused |
+| Check-in status | `READ` | Refused |
+| Tours open for registration | `READ` | Refused |
+| Self check-in and event self-records | `SELF_CHECKIN` | Refused |
+
+Account linking and the rider's own profile are checked by ownership, not group, so they still work. This can make a missing group look like a fault in one screen. A group added after sign-in takes effect at the next token refresh or sign-in.
 
 ## Backend routing
 
