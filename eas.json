@@ -9,12 +9,41 @@
       "distribution": "internal",
       "environment": "development",
       "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "APP_VARIANT": "dev",
+        "EXPO_PUBLIC_SUBSCRIPTION_MODE": "single",
+        "EXPO_PUBLIC_LOG_LEVEL": "DEBUG"
+      }
+    },
+    "development-store": {
+      "extends": "development",
+      "developmentClient": false,
+      "distribution": "store",
+      "autoIncrement": true,
+      "android": {
         "buildType": "app-bundle"
       },
       "env": {
-        "APP_VARIANT": "test",
+        "APP_VARIANT": "dev",
         "EXPO_PUBLIC_SUBSCRIPTION_MODE": "single",
-        "EXPO_PUBLIC_LOG_LEVEL": "DEBUG"
+        "EXPO_PUBLIC_LOG_LEVEL": "INFO",
+        "EXPO_PUBLIC_API_DEBUG_GET": "false"
+      }
+    },
+    "localpreview": {
+      "distribution": "internal",
+      "environment": "development",
+      "android": {
+        "buildType": "apk",
+        "autoIncrement": "versionCode"
+      },
+      "env": {
+        "APP_VARIANT": "dev",
+        "EXPO_PUBLIC_SUBSCRIPTION_MODE": "single",
+        "EXPO_PUBLIC_LOG_LEVEL": "WARN",
+        "EXPO_PUBLIC_API_DEBUG_GET": "false"
       }
     },
     "test": {
@@ -45,9 +74,18 @@
     }
   },
   "submit": {
-    "test": {
+    "development-store": {
       "ios": {
         "ascAppId": "6823939084"
+      },
+      "android": {
+        "track": "internal",
+        "releaseStatus": "completed"
+      }
+    },
+    "test": {
+      "ios": {
+        "ascAppId": "6849731832"
       },
       "android": {
         "track": "internal",
