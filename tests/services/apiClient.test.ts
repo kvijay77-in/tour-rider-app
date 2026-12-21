@@ -411,6 +411,16 @@ describe('apiClient.delete', () => {
     await apiClient.delete('/v1/resource/1');
     expect(mockFetch.mock.calls[0][1].method).toBe('DELETE');
   });
+
+  it('returns success for 204 No Content without parsing the body', async () => {
+    const json = jest.fn().mockRejectedValue(new SyntaxError('Unexpected end of input'));
+    mockFetch.mockResolvedValueOnce({ ok: true, status: 204, json });
+
+    const response = await apiClient.delete('/v1/resource/1');
+
+    expect(response.success).toBe(true);
+    expect(json).not.toHaveBeenCalled();
+  });
 });
 
 // ---------------------------------------------------------------------------

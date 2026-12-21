@@ -372,6 +372,11 @@ async function request<T>(
         }
       }
 
+      // 204 No Content is a success with an empty body; there is nothing to parse
+      if (response.status === 204) {
+        return { success: true, timestamp: new Date().toISOString() };
+      }
+
       // Parse response body
       const responseBody = await response.json().catch((e: unknown) => {
         logger.warn(TAG, 'Failed to parse response JSON', e);
