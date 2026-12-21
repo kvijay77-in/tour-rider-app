@@ -243,7 +243,7 @@ export function MyRegistrationScreen({ route, navigation }: Props) {
       logger.warn(TAG, `Activity ${item.activity.activityId} failed for tour ${tourId}`, actionError);
       Alert.alert('Registration', registrationErrorMessage(
         actionError,
-        'The change could not be saved. Check your connection and try again.',
+        'The change could not be saved. Please try again.',
       ));
       await reload();
       return false;

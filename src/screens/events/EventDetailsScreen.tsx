@@ -46,8 +46,8 @@ const TAG = 'EventDetailsScreen';
 type Props = NativeStackScreenProps<EventsStackParamList, 'EventDetails'>;
 
 function apiMessage(error: unknown): string {
-  if (error instanceof ApiError) return getEventErrorMessage(error.errorCode, error.message);
-  return 'Event details could not be loaded. Check your connection and try again.';
+  if (error instanceof ApiError) return getEventErrorMessage(error.errorCode, error.message, error.statusCode);
+  return 'Event details could not be loaded. Please try again.';
 }
 
 function requireResponse<T>(response: { success: boolean; data?: T; error?: { code: string; message: string } }): T {

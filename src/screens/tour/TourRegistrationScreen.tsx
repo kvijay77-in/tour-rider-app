@@ -68,7 +68,7 @@ export function TourRegistrationScreen({ route, navigation }: Props) {
       logger.warn(TAG, `Pre-registration failed for tour ${tourId}`, submitFailure);
       setSubmitError(registrationErrorMessage(
         submitFailure,
-        'Unable to pre-register. Check your connection and try again.',
+        'Unable to pre-register. Please try again.',
       ));
       // Picks up an application made meanwhile, or a window that has closed.
       if (submitFailure instanceof ApiError) await reload();

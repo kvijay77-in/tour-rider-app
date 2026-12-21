@@ -15,6 +15,7 @@ import { getOrder } from '../../services/api/paymentsApi';
 import { getTourDetails } from '../../services/api/tourApi';
 import { formatDateTime } from '../../utils/dateFormatter';
 import { logger } from '../../utils/logger';
+import { getServerErrorMessage } from '../../utils/requestErrorPresentation';
 import { formatPaise } from '../../utils/paymentPresentation';
 import type { PaymentOrder } from '../../types/payment';
 import type { AppStackParamList } from '../../types/navigation';
@@ -57,7 +58,7 @@ export function PaymentReceiptScreen({ navigation, route }: Props) {
     } catch (loadError) {
       if (requestId !== requestIdRef.current) return;
       logger.warn(TAG, `Unable to load receipt of order ${orderId}`, loadError);
-      setError('The receipt could not be loaded. Check your connection and try again.');
+      setError(getServerErrorMessage(loadError) ?? 'The receipt could not be loaded. Please try again.');
     }
   }, [orderId, tourId]);
 

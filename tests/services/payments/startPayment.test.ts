@@ -158,7 +158,8 @@ describe('error messages', () => {
     ['PAYMENT_STATE_CHANGED', 'Your payment is being confirmed. Check its status.'],
     ['PAYMENT_GATEWAY_ERROR', 'The payment service is unavailable. Try again later.'],
     ['PAYMENT_PROVIDER_NOT_CONFIGURED', 'The payment service is unavailable. Try again later.'],
-    ['NETWORK_ERROR', 'The payment could not be started. Check your connection and try again.'],
+    ['NETWORK_ERROR', 'The server could not be reached. Check your connection and try again.'],
+    ['INTERNAL_ERROR', 'Something went wrong on our side. Try again later, and contact the organizers if it continues.'],
   ])('%s', (code, expected) => {
     expect(message(code)).toBe(expected);
   });
@@ -176,6 +177,6 @@ describe('error messages', () => {
 
   it('handles errors that are not from the API', () => {
     expect(getPaymentErrorMessage(new Error('boom')))
-      .toBe('The payment could not be started. Check your connection and try again.');
+      .toBe('The payment could not be started. Please try again.');
   });
 });

@@ -11,6 +11,7 @@ import { createActivityOrder, createAttempt } from '../api/paymentsApi';
 import { navigationRef } from '../../navigation/navigationRef';
 import { getEventErrorMessage } from '../../utils/eventPresentation';
 import { newIdempotencyKey } from '../../utils/idempotency';
+import { getServerErrorMessage } from '../../utils/requestErrorPresentation';
 import { logger } from '../../utils/logger';
 import type { ActivityOrderRequest, ClientOutcome, PaymentOrderSession } from '../../types/payment';
 
@@ -27,7 +28,7 @@ export type StartPaymentResult =
   | { ok: false; code?: string; message: string };
 
 const UNAVAILABLE_MESSAGE = 'The payment service is unavailable. Try again later.';
-const FAILED_MESSAGE = 'The payment could not be started. Check your connection and try again.';
+const FAILED_MESSAGE = 'The payment could not be started. Please try again.';
 const UPDATE_APP_MESSAGE = 'Please update the app to pay.';
 
 const PAYMENT_ERROR_MESSAGES: Record<string, string> = {
@@ -40,10 +41,8 @@ const PAYMENT_ERROR_MESSAGES: Record<string, string> = {
   PAYMENT_PROVIDER_NOT_CONFIGURED: UNAVAILABLE_MESSAGE,
 };
 
-/** Failures that say nothing about the payment or the activity. */
+/** Request faults that say nothing about the payment or the activity. */
 const GENERIC_CODES = new Set([
-  'NETWORK_ERROR',
-  'CONFIG_ERROR',
   'IDEMPOTENCY_KEY_REQUIRED',
   'IDEMPOTENCY_KEY_REUSED',
 ]);
@@ -53,8 +52,9 @@ const GENERIC_CODES = new Set([
  * retries `ApiError.message` is only the HTTP status.
  */
 export function getPaymentErrorMessage(error: unknown): string {
-  if (!(error instanceof ApiError) || !error.errorCode) return FAILED_MESSAGE;
-  const { errorCode } = error;
+  if (!(error instanceof ApiError)) return FAILED_MESSAGE;
+  const { errorCode, statusCode } = error;
+  if (!errorCode) return getServerErrorMessage(error) ?? FAILED_MESSAGE;
   if (errorCode === 'PAYMENT_RATE_LIMITED') {
     const body = error.responseBody as { error?: { details?: { retryAfterSeconds?: number } } } | undefined;
     const seconds = body?.error?.details?.retryAfterSeconds;
@@ -65,7 +65,7 @@ export function getPaymentErrorMessage(error: unknown): string {
   if (PAYMENT_ERROR_MESSAGES[errorCode]) return PAYMENT_ERROR_MESSAGES[errorCode];
   if (GENERIC_CODES.has(errorCode)) return FAILED_MESSAGE;
   // Eligibility and event errors read as on other activity actions.
-  return getEventErrorMessage(errorCode, error.message);
+  return getEventErrorMessage(errorCode, error.message, statusCode);
 }
 
 function openStatus(tourId: string, orderId: string): void {

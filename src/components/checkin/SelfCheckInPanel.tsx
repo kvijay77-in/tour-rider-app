@@ -25,6 +25,8 @@ import {
   getCheckInMethodLabel,
   type SelfCheckInAction,
 } from '../../utils/checkInPresentation';
+import type { ApiError } from '../../services/api/apiClient';
+import { getFailureMessage, getServerErrorMessage } from '../../utils/requestErrorPresentation';
 import { logger } from '../../utils/logger';
 
 const TAG = 'SelfCheckInPanel';
@@ -42,7 +44,13 @@ type Confirmation =
   | { kind: 'cancel'; checkIn: CheckIn };
 
 function getErrorMessage(code?: string, message?: string, fallback = 'Unable to complete this check-in. Please try again.') {
-  return getCheckInApiErrorMessage(code) ?? message ?? fallback;
+  return getCheckInApiErrorMessage(code) ?? getFailureMessage(code) ?? message ?? fallback;
+}
+
+/** For a thrown error: a check-in rule first, then a server or network failure. */
+function getThrownErrorMessage(error: unknown, fallback: string) {
+  const code = (error as Partial<ApiError> | null)?.errorCode;
+  return getCheckInApiErrorMessage(code) ?? getServerErrorMessage(error) ?? fallback;
 }
 
 function isActiveEnrollment(status?: TourRiderStatus): boolean {
@@ -115,7 +123,7 @@ export function SelfCheckInPanel({ expectedTourId, expectedRideId, onRefresh }: 
       logger.error(TAG, 'Unable to load current ride self-check-in state', loadError);
       setRide(null);
       setCheckIns([]);
-      setError('Unable to load today\'s check-in status. Check your connection and try again.');
+      setError(getThrownErrorMessage(loadError, 'Unable to load today\'s check-in status. Please try again.'));
     } finally {
       setIsLoading(false);
     }
@@ -152,7 +160,7 @@ export function SelfCheckInPanel({ expectedTourId, expectedRideId, onRefresh }: 
       }
     } catch (mutationException) {
       logger.error(TAG, 'Self check-in request failed', mutationException);
-      mutationError = 'Unable to complete this check-in. Check your connection and try again.';
+      mutationError = getThrownErrorMessage(mutationException, 'Unable to complete this check-in. Please try again.');
     }
 
     await loadCurrentRide();

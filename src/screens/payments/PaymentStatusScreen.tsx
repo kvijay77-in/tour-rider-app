@@ -53,7 +53,7 @@ export function PaymentStatusScreen({ navigation, route }: Props) {
           <Text style={styles.message}>
             {view?.message ?? (unavailable
               ? 'This payment could not be found.'
-              : timedOut ? 'The payment could not be checked. Check your connection and try again.' : '')}
+              : timedOut ? 'The payment could not be checked. Try again in a little while.' : '')}
           </Text>
         </View>
 

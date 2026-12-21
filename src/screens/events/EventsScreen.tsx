@@ -19,6 +19,7 @@ import { usePayments } from '../../hooks/usePayments';
 import { useTour } from '../../hooks/useTour';
 import { ApiError } from '../../services/api/apiClient';
 import { logger } from '../../utils/logger';
+import { getServerErrorMessage } from '../../utils/requestErrorPresentation';
 import { isPastTour, isUpcomingTour } from '../../utils/tourStatus';
 import { loadRegistrationEvents, loadRiderTours, loadTourEvents } from './riderTours';
 import type { EventDefinition } from '../../types/event';
@@ -27,9 +28,9 @@ import type { EventsStackParamList, MainDrawerParamList } from '../../types/navi
 const TAG = 'EventsScreen';
 
 function errorText(error: unknown): string {
-  return error instanceof ApiError
-    ? error.message
-    : 'Events could not be loaded. Check your connection and try again.';
+  const serverMessage = getServerErrorMessage(error);
+  if (serverMessage) return serverMessage;
+  return error instanceof ApiError ? error.message : 'Events could not be loaded. Please try again.';
 }
 
 /**

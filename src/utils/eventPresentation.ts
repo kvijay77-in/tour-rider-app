@@ -3,6 +3,7 @@ import type {
   EventOccurrenceStatus,
   EventProgressItem,
 } from '../types/event';
+import { getFailureMessage } from './requestErrorPresentation';
 
 export interface EventActivityActions {
   canMarkComplete: boolean;
@@ -120,8 +121,10 @@ const EVENT_ERROR_MESSAGES: Record<string, string> = {
 /** Codes whose API message names the offending field or ID. */
 const API_MESSAGE_CODES = new Set(['VALIDATION_ERROR', 'INVALID_INPUT', 'PARTICIPANT_REF_NOT_ELIGIBLE']);
 
-export function getEventErrorMessage(code?: string, apiMessage?: string): string {
-  if (!code) return 'The event action could not be completed. Check your connection and try again.';
+const EVENT_FAILED_MESSAGE = 'The event action could not be completed. Please try again.';
+
+export function getEventErrorMessage(code?: string, apiMessage?: string, status?: number): string {
+  if (!code) return getFailureMessage(code, status) ?? EVENT_FAILED_MESSAGE;
   if (code === 'VALIDATION_ERROR' && /variantSelected|variantOptions/i.test(apiMessage ?? '')) {
     return 'Choose a valid option before marking this activity complete.';
   }
@@ -130,5 +133,5 @@ export function getEventErrorMessage(code?: string, apiMessage?: string): string
   if (code.includes('VARIANT') || code.includes('OPTION')) {
     return 'The selected option is not valid. Refresh the event and try again.';
   }
-  return 'The event action could not be completed. Check your connection and try again.';
+  return getFailureMessage(code, status) ?? EVENT_FAILED_MESSAGE;
 }

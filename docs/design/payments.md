@@ -311,8 +311,23 @@ After an error the app refreshes the order, bootstrap and progress.
 | `PAYMENT_GATEWAY_ERROR`, `PAYMENT_PROVIDER_NOT_CONFIGURED` | The payment service is unavailable; try later |
 | Eligibility and event errors | The same messages as other activity actions |
 | No launcher for the session's provider | Please update the app to pay |
+| Server and network failures | [Request failures](#request-failures) |
 
 Messages are chosen by `errorCode`: after a retry `ApiError.message` is only the HTTP status.
+
+### Request failures
+
+`src/utils/requestErrorPresentation.ts` words the failures that are not a business rule. Payments, events, registration, self check-in, documents and receipts share it, and a screen's own error codes come first. Only a request that got no response mentions the connection.
+
+| Failure | Rider sees |
+|---|---|
+| `NETWORK_ERROR` (no response, or timeout) | The server could not be reached; check your connection |
+| `INTERNAL_ERROR` or another 5xx | Something went wrong on our side; contact the organizers if it continues |
+| 502, 503, 504 | The service is temporarily unavailable |
+| 429 | Too many requests; wait a moment |
+| 401 | The session has expired; sign in again |
+| 403 | No permission; contact the organizers |
+| `CONFIG_ERROR` | The feature is not set up in the app |
 
 ## Privacy
 

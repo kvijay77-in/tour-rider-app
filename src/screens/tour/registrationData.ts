@@ -8,6 +8,7 @@ import { getMyApplication } from '../../services/api/applicantApi';
 import { getEventBootstrap, getRiderEventProgress } from '../../services/api/eventApi';
 import { getTourDetails } from '../../services/api/tourApi';
 import { getEventErrorMessage } from '../../utils/eventPresentation';
+import { getServerErrorMessage } from '../../utils/requestErrorPresentation';
 import { logger } from '../../utils/logger';
 import {
   selectRegistrationEvent,
@@ -39,9 +40,10 @@ export function requireData<T>(response: ApiResponse<T>): T {
 }
 
 export function registrationErrorMessage(error: unknown, fallback: string): string {
-  return error instanceof ApiError && error.errorCode
-    ? getEventErrorMessage(error.errorCode, error.message)
-    : fallback;
+  if (error instanceof ApiError && error.errorCode) {
+    return getEventErrorMessage(error.errorCode, error.message, error.statusCode);
+  }
+  return getServerErrorMessage(error) ?? fallback;
 }
 
 /** App-side code: the backend hides some tours from riders and answers 404. */
@@ -100,7 +102,7 @@ export function useRegistrationContext(tourId: string) {
         if (loadError instanceof ApiError && loadError.errorCode === TOUR_UNAVAILABLE) setData(null);
         setError(registrationErrorMessage(
           loadError,
-          'Registration details could not be loaded. Check your connection and try again.',
+          'Registration details could not be loaded. Please try again.',
         ));
       }
     } finally {

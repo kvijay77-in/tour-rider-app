@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { getServerErrorMessage } from '../../utils/requestErrorPresentation';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 
@@ -23,7 +24,8 @@ type TransferState = {
 };
 
 function displayError(error: unknown): string {
-  return error instanceof Error ? error.message : 'Document unavailable. Check your connection and try again.';
+  return getServerErrorMessage(error)
+    ?? (error instanceof Error ? error.message : 'Document unavailable. Please try again.');
 }
 
 function artifactIcon(contentType: string): keyof typeof MaterialIcons.glyphMap {
