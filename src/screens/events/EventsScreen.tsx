@@ -105,9 +105,9 @@ export function EventsScreen() {
     }
   }, [activeTour, enrollment, isOpenTour, user?.profileId]);
 
-  const openRegistration = useCallback((tourId: string) => {
+  const openRegistration = useCallback((tourId: string, eventId: string) => {
     navigation.getParent<DrawerNavigationProp<MainDrawerParamList>>()?.navigate('JoinTour', application
-      ? { screen: 'MyRegistration', params: { tourId }, initial: false }
+      ? { screen: 'MyRegistration', params: { tourId, eventId }, initial: false }
       : { screen: 'RegistrationTourDetails', params: { tourId }, initial: false });
   }, [application, navigation]);
 
@@ -146,7 +146,7 @@ export function EventsScreen() {
               <EventRow
                 key={event.eventId}
                 event={event}
-                onPress={() => openRegistration(activeTour.tourId)}
+                onPress={() => openRegistration(activeTour.tourId, event.eventId)}
               />
             ))}
           </View>

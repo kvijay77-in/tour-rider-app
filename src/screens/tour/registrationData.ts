@@ -25,7 +25,9 @@ export interface RegistrationContext {
   tour: Tour;
   /** Null when the rider has not applied. */
   application: MyApplication | null;
-  /** The tour's registration event, if one is set up. */
+  /** The registration event asked for, when a particular one was opened. */
+  requestedEventId?: string;
+  /** The event asked for, else the tour's registration event, if one is set up. */
   event: EventDefinition | null;
   occurrence: EventBootstrapOccurrence | null;
   /** The rider's own records of the registration event. */
@@ -60,7 +62,10 @@ async function loadTour(tourId: string): Promise<Tour> {
   }
 }
 
-export async function loadRegistrationContext(tourId: string): Promise<RegistrationContext> {
+export async function loadRegistrationContext(
+  tourId: string,
+  requestedEventId?: string,
+): Promise<RegistrationContext> {
   const [tour, bootstrapResponse, application] = await Promise.all([
     loadTour(tourId),
     getEventBootstrap(tourId),
@@ -71,18 +76,18 @@ export async function loadRegistrationContext(tourId: string): Promise<Registrat
   const event = selectRegistrationEvent(
     bootstrap.events ?? [],
     bootstrap.activeOccurrences ?? [],
-    [appliedEventId, tour.registrationEventId],
+    [requestedEventId, appliedEventId, tour.registrationEventId],
   );
   const occurrence = selectRegistrationOccurrence(bootstrap.activeOccurrences ?? [], event?.eventId);
   const records = application && event
     ? requireData(await getRiderEventProgress(tourId, application.preRegistrationId, event.eventId)).items ?? []
     : [];
 
-  return { tour, application, event, occurrence, records };
+  return { tour, application, requestedEventId, event, occurrence, records };
 }
 
 /** Loads the registration context on focus; `reload` refreshes it in place. */
-export function useRegistrationContext(tourId: string) {
+export function useRegistrationContext(tourId: string, eventId?: string) {
   const [data, setData] = useState<RegistrationContext | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -93,7 +98,7 @@ export function useRegistrationContext(tourId: string) {
     const requestId = ++requestIdRef.current;
     setError(null);
     try {
-      const next = await loadRegistrationContext(tourId);
+      const next = await loadRegistrationContext(tourId, eventId);
       if (requestId === requestIdRef.current) setData(next);
     } catch (loadError) {
       logger.warn(TAG, `Unable to load registration for tour ${tourId}`, loadError);
@@ -111,7 +116,7 @@ export function useRegistrationContext(tourId: string) {
         setRefreshing(false);
       }
     }
-  }, [tourId]);
+  }, [eventId, tourId]);
 
   const refresh = useCallback(() => {
     setRefreshing(true);
@@ -122,7 +127,7 @@ export function useRegistrationContext(tourId: string) {
     void load();
   }, [load]));
 
-  // Data of another tour (params changed) is never shown.
-  const current = data?.tour.tourId === tourId ? data : null;
+  // Data of another tour or event (params changed) is never shown.
+  const current = data?.tour.tourId === tourId && data.requestedEventId === eventId ? data : null;
   return { data: current, loading: loading && !current, refreshing, error, refresh, reload: load };
 }

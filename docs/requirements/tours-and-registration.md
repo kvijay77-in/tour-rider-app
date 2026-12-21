@@ -38,7 +38,7 @@ The tour has not started. The rider's pre-registration (pre-registration ID and 
 
 - **Home** shows a **Payment due** card for open payment requests and unpaid open payment activities (while Payments is in the menu; see [Payments](payments.md#paying-a-request)), and a **Pre-registration** card instead of the tour cards (Today's ride, Today's events, Training Challenge, Tour and self-check-in): the tour, its dates, and either the pre-registration ID, status and Rider ID (once allocated) with **View my registration**, or **View tour and pre-register** when the rider has not applied.
 - **Tour** lists the tour's published rides. Check-in is not offered.
-- **Events** lists the tour's registration events; each opens the rider's registration (or the tour details when not applied) in Join a Tour.
+- **Events** lists the tour's registration events; each opens the rider's registration, showing that event's activities (or the tour details when not applied), in Join a Tour.
 - **Check-In** states that the tour has not started; self-check-in is not shown.
 
 ## Join a Tour (registration)

@@ -71,7 +71,8 @@ export type RegistrationStackParamList = {
   OpenTours: undefined;
   RegistrationTourDetails: { tourId: string };
   PreRegister: { tourId: string };
-  MyRegistration: { tourId: string };
+  /** `eventId` picks a registration event; without it, the tour's pre-registration one. */
+  MyRegistration: { tourId: string; eventId?: string };
 };
 
 /**

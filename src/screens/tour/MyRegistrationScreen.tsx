@@ -179,8 +179,8 @@ function ActivityCard({
 }
 
 export function MyRegistrationScreen({ route, navigation }: Props) {
-  const { tourId } = route.params;
-  const { data, loading, refreshing, error, refresh, reload } = useRegistrationContext(tourId);
+  const { tourId, eventId: requestedEventId } = route.params;
+  const { data, loading, refreshing, error, refresh, reload } = useRegistrationContext(tourId, requestedEventId);
   const [busy, setBusy] = useState(false);
   const appNavigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { paymentsEnabledFor, ordersFor, refreshTourPayments } = usePayments();
@@ -338,6 +338,7 @@ export function MyRegistrationScreen({ route, navigation }: Props) {
                 </>
               ) : null}
             </Card>
+            {data.event ? <Text style={styles.eventName}>{data.event.eventName}</Text> : null}
             {timeline.map((item) => (
               <ActivityCard
                 key={item.activity.activityId}
@@ -365,6 +366,7 @@ const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 30 },
   title: { color: COLORS.textPrimary, fontSize: 22, fontWeight: '700', marginBottom: 12 },
   card: { marginBottom: 12 },
+  eventName: { color: COLORS.textPrimary, fontSize: 17, fontWeight: '700', marginBottom: 8 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   activityName: { color: COLORS.textPrimary, fontSize: 15, fontWeight: '700', flex: 1 },
   idLine: { color: COLORS.textPrimary, fontSize: 16, fontWeight: '600', marginTop: 8 },
