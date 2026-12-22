@@ -5,7 +5,7 @@
   },
   "build": {
     "development": {
-      "developmentClient": true,
+      "developmentClient": false,
       "distribution": "internal",
       "environment": "development",
       "android": {
@@ -14,7 +14,7 @@
       "env": {
         "APP_VARIANT": "dev",
         "EXPO_PUBLIC_SUBSCRIPTION_MODE": "single",
-        "EXPO_PUBLIC_LOG_LEVEL": "DEBUG"
+        "EXPO_PUBLIC_LOG_LEVEL": "INFO"
       }
     },
     "development-store": {

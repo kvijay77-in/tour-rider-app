@@ -42,12 +42,13 @@ test: ## Run the unit tests
 check: lint typecheck test ## Run lint, typecheck and tests, as CI does
 
 # ---- Run locally (dev identity unless APP_VARIANT is set) ----
+# Start Expo with a clean cache [BANNER=off hides the DEV/TEST strip]
+start:
+	-adb shell am force-stop com.tourrider.app.dev
+	$(if $(BANNER),EXPO_PUBLIC_ENV_BANNER=$(BANNER) )npx expo start --clear --localhost --dev-client
 
-start: ## Start Expo with a clean cache [BANNER=off hides the DEV/TEST strip]
-	$(if $(BANNER),EXPO_PUBLIC_ENV_BANNER=$(BANNER) )npx expo start --clear
-
-android: ## Build and run the native Android app without EAS
-	npm run android
+android: ## Build but don't run the native Android app yet.
+	npx expo run:android --no-bundler
 
 prebuild-android: ## Recreate android/ (after changing APP_VARIANT or native config)
 	$(if $(wildcard google-services.json),GOOGLE_SERVICES_JSON=$${GOOGLE_SERVICES_JSON:-./google-services.json} )npx expo prebuild --clean -p android
