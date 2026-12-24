@@ -44,8 +44,14 @@ export type MainDrawerParamList = {
   Payments: { view?: 'thisTour' | 'all'; tourId?: string } | undefined;
 };
 
-/** Event list and details screens. */
-export type EventsStackParamList = {
+/**
+ * Event list and details screens. It also holds the registration screens a
+ * registration event opens, so that Back returns to the list.
+ */
+export type EventsStackParamList = Pick<
+  RegistrationStackParamList,
+  'RegistrationTourDetails' | 'PreRegister' | 'MyRegistration'
+> & {
   EventsList: undefined;
   EventDetails: { tourId: string; eventId: string; riderId: string };
   UpcomingTours: undefined;
@@ -69,8 +75,10 @@ export type TourStackParamList = {
  */
 export type RegistrationStackParamList = {
   OpenTours: undefined;
-  RegistrationTourDetails: { tourId: string };
-  PreRegister: { tourId: string };
+  /** `eventId` picks the event shown; without it, the tour's pre-registration one. */
+  RegistrationTourDetails: { tourId: string; eventId?: string };
+  /** `eventId` is the event it was opened from, passed on to My registration. */
+  PreRegister: { tourId: string; eventId?: string };
   /** `eventId` picks a registration event; without it, the tour's pre-registration one. */
   MyRegistration: { tourId: string; eventId?: string };
 };

@@ -12,6 +12,9 @@ import { EventDetailsScreen } from '../screens/events/EventDetailsScreen';
 import { PastToursScreen } from '../screens/events/PastToursScreen';
 import { TourEventsScreen } from '../screens/events/TourEventsScreen';
 import { UpcomingToursScreen } from '../screens/events/UpcomingToursScreen';
+import { MyRegistrationScreen } from '../screens/tour/MyRegistrationScreen';
+import { TourDetailsScreen } from '../screens/tour/TourDetailsScreen';
+import { TourRegistrationScreen } from '../screens/tour/TourRegistrationScreen';
 import type { EventsStackParamList } from '../types/navigation';
 
 const Stack = createNativeStackNavigator<EventsStackParamList>();
@@ -55,6 +58,25 @@ export function EventsStackNavigator() {
         name="TourEvents"
         component={TourEventsScreen}
         options={({ route }) => ({ title: route.params.scope === 'past' ? 'Past events' : 'Tour events' })}
+      />
+      {/*
+        Also in the Join a Tour stack; opened from here, Back returns to Events.
+        The screens replace "Event" with "Event - <name>" once the event is loaded.
+      */}
+      <Stack.Screen
+        name="RegistrationTourDetails"
+        component={TourDetailsScreen}
+        options={{ title: 'Event' }}
+      />
+      <Stack.Screen
+        name="PreRegister"
+        component={TourRegistrationScreen}
+        options={{ title: 'Pre-register' }}
+      />
+      <Stack.Screen
+        name="MyRegistration"
+        component={MyRegistrationScreen}
+        options={{ title: 'Event' }}
       />
     </Stack.Navigator>
   );

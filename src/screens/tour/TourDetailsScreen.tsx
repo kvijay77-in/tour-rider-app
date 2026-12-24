@@ -1,6 +1,7 @@
 /**
- * Tour details for registration — tour summary, registration event and the
- * entry point to pre-register or follow an existing application.
+ * Tour details for registration — tour summary, the registration event opened
+ * (else the pre-registration one) with its activities, and the entry point to
+ * pre-register or follow an existing application.
  */
 
 import React from 'react';
@@ -11,6 +12,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { COLORS } from '../../constants';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
+import { RegistrationEventDetails } from '../../components/events/RegistrationEventDetails';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { formatEventDateRange } from '../../utils/eventPresentation';
@@ -18,7 +20,7 @@ import {
   canPreRegister,
   getApplicantStatusPresentation,
 } from '../../utils/registrationPresentation';
-import { useRegistrationContext } from './registrationData';
+import { useEventTitle, useRegistrationContext } from './registrationData';
 import type { RegistrationStackParamList } from '../../types/navigation';
 
 type Props = NativeStackScreenProps<RegistrationStackParamList, 'RegistrationTourDetails'>;
@@ -33,8 +35,9 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 }
 
 export function TourDetailsScreen({ route, navigation }: Props) {
-  const { tourId } = route.params;
-  const { data, loading, refreshing, error, refresh } = useRegistrationContext(tourId);
+  const { tourId, eventId } = route.params;
+  const { data, loading, refreshing, error, refresh } = useRegistrationContext(tourId, eventId);
+  useEventTitle(navigation, eventId, data?.event?.eventName);
 
   if (loading) {
     return (
@@ -49,6 +52,10 @@ export function TourDetailsScreen({ route, navigation }: Props) {
   const badge = application
     ? getApplicantStatusPresentation(application.status, application.statusLabel)
     : null;
+
+  // Only the pre-registration event's own page offers Pre-register.
+  const preRegistrationEvent = data?.preRegistrationEvent;
+  const otherEvent = data?.event?.eventId !== preRegistrationEvent?.eventId;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['left', 'right', 'bottom']}>
@@ -77,10 +84,7 @@ export function TourDetailsScreen({ route, navigation }: Props) {
 
             {data.event ? (
               <Card style={styles.card}>
-                <Text style={styles.sectionTitle}>{data.event.eventName}</Text>
-                <Text style={styles.body}>
-                  {formatEventDateRange(data.event.startDate, data.event.endDate)}
-                </Text>
+                <RegistrationEventDetails event={data.event} occurrence={data.occurrence} showActivities />
               </Card>
             ) : null}
 
@@ -92,11 +96,24 @@ export function TourDetailsScreen({ route, navigation }: Props) {
                 </View>
                 <Button
                   title="View my registration"
-                  onPress={() => navigation.navigate('MyRegistration', { tourId })}
+                  onPress={() => navigation.navigate('MyRegistration', { tourId, eventId })}
+                />
+              </>
+            ) : otherEvent && preRegistrationEvent ? (
+              <>
+                <Text style={styles.notice}>
+                  To take part, first pre-register for the tour through {preRegistrationEvent.eventName}.
+                </Text>
+                <Button
+                  title={`View ${preRegistrationEvent.eventName}`}
+                  onPress={() => navigation.push('RegistrationTourDetails', {
+                    tourId,
+                    eventId: preRegistrationEvent.eventId,
+                  })}
                 />
               </>
             ) : canPreRegister(tour.status, data.event, data.occurrence) ? (
-              <Button title="Pre-register" onPress={() => navigation.navigate('PreRegister', { tourId })} />
+              <Button title="Pre-register" onPress={() => navigation.navigate('PreRegister', { tourId, eventId })} />
             ) : (
               <Text style={styles.closed}>Pre-registration is not open for this tour right now.</Text>
             )}
@@ -131,6 +148,7 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 12,
   },
+  notice: { color: COLORS.textSecondary, fontSize: 14, textAlign: 'center', marginBottom: 12 },
   closed: { color: COLORS.textSecondary, fontSize: 14, textAlign: 'center', marginTop: 8 },
 });
 

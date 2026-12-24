@@ -77,7 +77,8 @@ export function TourRegistrationScreen({ route, navigation }: Props) {
     }
   };
 
-  const viewRegistration = () => navigation.replace('MyRegistration', { tourId });
+  // Keeps the event it was opened from, which also heads the next screen.
+  const viewRegistration = () => navigation.replace('MyRegistration', { tourId, eventId: route.params.eventId });
 
   if (loading) {
     return (

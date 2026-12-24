@@ -9,7 +9,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import type { DrawerNavigationProp } from '@react-navigation/drawer';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { COLORS } from '../../constants';
@@ -23,7 +22,7 @@ import { getServerErrorMessage } from '../../utils/requestErrorPresentation';
 import { isPastTour, isUpcomingTour } from '../../utils/tourStatus';
 import { loadRegistrationEvents, loadRiderTours, loadTourEvents } from './riderTours';
 import type { EventDefinition } from '../../types/event';
-import type { EventsStackParamList, MainDrawerParamList } from '../../types/navigation';
+import type { EventsStackParamList } from '../../types/navigation';
 
 const TAG = 'EventsScreen';
 
@@ -70,7 +69,7 @@ export function EventsScreen() {
       setRiderId(active?.riderId ?? null);
 
       if (activeTour && isOpenTour) {
-        // Registration runs in Join a Tour; its events open the rider's registration there.
+        // Registration events open the rider's registration, not the event details screen.
         setPastEventCount(0);
         try {
           setEvents(await loadRegistrationEvents(activeTour.tourId));
@@ -106,9 +105,7 @@ export function EventsScreen() {
   }, [activeTour, enrollment, isOpenTour, user?.profileId]);
 
   const openRegistration = useCallback((tourId: string, eventId: string) => {
-    navigation.getParent<DrawerNavigationProp<MainDrawerParamList>>()?.navigate('JoinTour', application
-      ? { screen: 'MyRegistration', params: { tourId, eventId }, initial: false }
-      : { screen: 'RegistrationTourDetails', params: { tourId }, initial: false });
+    navigation.navigate(application ? 'MyRegistration' : 'RegistrationTourDetails', { tourId, eventId });
   }, [application, navigation]);
 
   const onRefresh = useCallback(() => {

@@ -36,6 +36,7 @@ An activity whose bootstrap occurrence entry (`activeOccurrences[].activitySelfS
 
 The Join a Tour screens use the same event endpoints, keyed by the pre-registration ID for progress. For `APPLICANT` events the bootstrap also returns the caller's `participant`, and per activity `eligible` and `enabledInputOptions`.
 
+- `RegistrationTourDetails` and `MyRegistration` take an optional `eventId` for the event shown (`components/events/RegistrationEventDetails`). `loadRegistrationContext` also returns the tour's pre-registration event, and **Pre-register** is offered only when that is the event shown.
 - `src/utils/registrationPresentation.ts` selects the registration event and occurrence and builds the timeline. An action is offered only when the occurrence is `ACTIVE` and the activity is `selfServiceAllowed`, `eligible` and `windowOpen`; none of these is recomputed. The device's UTC date only tells Upcoming from Closed.
 - `ActivityInputForm` renders any activity's `inputFields` (`TEXT`, `SELECT`, `MULTI_SELECT`, `BOOLEAN`, `PARTICIPANT_REF`). `src/utils/activityInputs.ts` holds prefill, validation and the self-record body. `variantOptions` are shown as a required choice and sent as `variantSelected`.
 - A `CAPTURE_INPUT` update needs at least one value, because the backend keeps the previous submission when a record carries none.

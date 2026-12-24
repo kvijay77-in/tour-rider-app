@@ -1,6 +1,6 @@
 /** Shared loading for the tour registration screens. */
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 
 import { ApiError } from '../../services/api/apiClient';
@@ -30,6 +30,8 @@ export interface RegistrationContext {
   /** The event asked for, else the tour's registration event, if one is set up. */
   event: EventDefinition | null;
   occurrence: EventBootstrapOccurrence | null;
+  /** The tour's pre-registration event, whichever event was asked for. */
+  preRegistrationEvent: EventDefinition | null;
   /** The rider's own records of the registration event. */
   records: EventProgressItem[];
 }
@@ -73,17 +75,39 @@ export async function loadRegistrationContext(
   ]);
   const bootstrap = requireData(bootstrapResponse);
   const appliedEventId = application?.statusHistory?.find((entry) => entry.eventId)?.eventId;
-  const event = selectRegistrationEvent(
-    bootstrap.events ?? [],
-    bootstrap.activeOccurrences ?? [],
-    [requestedEventId, appliedEventId, tour.registrationEventId],
-  );
-  const occurrence = selectRegistrationOccurrence(bootstrap.activeOccurrences ?? [], event?.eventId);
+  const events = bootstrap.events ?? [];
+  const occurrences = bootstrap.activeOccurrences ?? [];
+  const preRegistrationIds = [appliedEventId, tour.registrationEventId];
+  const event = selectRegistrationEvent(events, occurrences, [requestedEventId, ...preRegistrationIds]);
+  const preRegistrationEvent = selectRegistrationEvent(events, occurrences, preRegistrationIds);
+  const occurrence = selectRegistrationOccurrence(occurrences, event?.eventId);
   const records = application && event
     ? requireData(await getRiderEventProgress(tourId, application.preRegistrationId, event.eventId)).items ?? []
     : [];
 
-  return { tour, application, requestedEventId, event, occurrence, records };
+  return {
+    tour,
+    application,
+    requestedEventId,
+    event,
+    occurrence,
+    preRegistrationEvent,
+    records,
+  };
+}
+
+/**
+ * Heads a screen opened for a particular event with that event's name. Screens
+ * opened without one (Join a Tour, Home) keep their own title.
+ */
+export function useEventTitle(
+  navigation: { setOptions: (options: { title: string }) => void },
+  requestedEventId?: string,
+  eventName?: string,
+) {
+  useLayoutEffect(() => {
+    if (requestedEventId && eventName) navigation.setOptions({ title: `Event - ${eventName}` });
+  }, [eventName, navigation, requestedEventId]);
 }
 
 /** Loads the registration context on focus; `reload` refreshes it in place. */

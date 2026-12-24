@@ -46,7 +46,7 @@ When more than one tour is running or open for registration, the app asks you to
 
 To change tour later, open the menu and tap **Switch Tour**. Tours open for registration are listed after running tours and marked **Open**, with your pre-registration status if you have pre-registered. Your current tour is marked **Current** and your remembered tour **Default**. Choose a tour, tick **Remember my selection** if you want it to open automatically, and tap **Switch tour**. The app returns to Home with the new tour. The menu always shows the name of your current tour. **Switch Tour** only appears while more than one tour is running or open for registration.
 
-When the current tour is open for registration, Home shows a **Pre-registration** card instead of the tour cards: your pre-registration ID and status with **View my registration**, or **View tour and pre-register** if you have not pre-registered yet. The Tour screen lists the tour's rides, Events lists its registration events, and check-in becomes available once the tour starts.
+When the current tour is open for registration, Home shows a **Pre-registration** card instead of the tour cards: your pre-registration ID and status with **View my registration**, or **View tour and pre-register** if you have not pre-registered yet. The Tour screen lists the tour's rides, Events lists its registration events, and check-in becomes available once the tour starts. Tap an event to see its details and steps, even before you have pre-registered.
 
 ### Tour dashboard
 
